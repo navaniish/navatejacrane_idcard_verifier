@@ -4,8 +4,10 @@ import { getEnv } from "@/lib/env";
 import { getFirebaseAdminServices } from "@/lib/firebase-admin";
 
 export async function GET() {
-  const env = getEnv();
+  let backend: string = "unknown";
   try {
+    const env = getEnv();
+    backend = env.dataBackend;
     if (env.dataBackend === "firestore") {
       await getFirebaseAdminServices().firestore.collection("system_settings").limit(1).get();
       return NextResponse.json({
@@ -26,7 +28,14 @@ export async function GET() {
       projectId: env.firebaseProjectId,
       timestamp: new Date().toISOString(),
     });
-  } catch {
-    return NextResponse.json({ ok: false, backend: env.dataBackend }, { status: 503 });
+  } catch (error) {
+    return NextResponse.json(
+      {
+        ok: false,
+        backend,
+        error: error instanceof Error ? error.message : "Health check failed",
+      },
+      { status: 503 }
+    );
   }
 }

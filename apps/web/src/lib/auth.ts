@@ -154,26 +154,38 @@ export async function getAuthenticatedContext(
     const authHeader = request.headers.get("authorization");
     if (authHeader?.startsWith("Bearer ")) {
       const bearer = authHeader.slice(7).trim();
-      const resolved = await resolveSessionFromToken(bearer);
-      if (resolved) {
-        return { user: resolved.user, sessionId: resolved.sessionId, authMethod: "bearer" };
+      try {
+        const resolved = await resolveSessionFromToken(bearer);
+        if (resolved) {
+          return { user: resolved.user, sessionId: resolved.sessionId, authMethod: "bearer" };
+        }
+      } catch {
+        return null;
       }
       return null;
     }
 
     const cookieVal = request.cookies.get(SESSION_COOKIE_NAME)?.value;
-    const resolved = await resolveSessionFromToken(cookieVal);
-    if (resolved) {
-      return { user: resolved.user, sessionId: resolved.sessionId, authMethod: "cookie" };
+    try {
+      const resolved = await resolveSessionFromToken(cookieVal);
+      if (resolved) {
+        return { user: resolved.user, sessionId: resolved.sessionId, authMethod: "cookie" };
+      }
+    } catch {
+      return null;
     }
     return null;
   }
 
   const cookieStore = await cookies();
   const cookieVal = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const resolved = await resolveSessionFromToken(cookieVal);
-  if (!resolved) return null;
-  return { user: resolved.user, sessionId: resolved.sessionId, authMethod: "cookie" };
+  try {
+    const resolved = await resolveSessionFromToken(cookieVal);
+    if (!resolved) return null;
+    return { user: resolved.user, sessionId: resolved.sessionId, authMethod: "cookie" };
+  } catch {
+    return null;
+  }
 }
 
 export async function revokeSessionById(sessionId: string): Promise<void> {

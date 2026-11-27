@@ -66,135 +66,144 @@ export async function POST(request: NextRequest) {
     isActive: boolean;
   } | null = null;
 
-  const env = getEnv();
-  if (env.dataBackend === "firestore") {
-    const db = getFirebaseAdminServices().firestore;
-    const byUid = await db.collection("users").doc(decoded.uid).get();
-    if (byUid.exists) {
-      const d = byUid.data()!;
-      userRecord = {
-        id: byUid.id,
-        email: String(d.email),
-        fullName: String(d.fullName),
-        role: "ADMIN" as UserRole,
-        isActive: Boolean(d.isActive),
-      };
-    } else {
-      const byEmail = await db.collection("users").where("email", "==", email).limit(1).get();
-      const doc = byEmail.docs[0];
-      if (doc) {
-        const d = doc.data();
+  try {
+    const env = getEnv();
+    if (env.dataBackend === "firestore") {
+      const db = getFirebaseAdminServices().firestore;
+      const byUid = await db.collection("users").doc(decoded.uid).get();
+      if (byUid.exists) {
+        const d = byUid.data()!;
         userRecord = {
-          id: doc.id,
+          id: byUid.id,
           email: String(d.email),
           fullName: String(d.fullName),
           role: "ADMIN" as UserRole,
           isActive: Boolean(d.isActive),
         };
+      } else {
+        const byEmail = await db.collection("users").where("email", "==", email).limit(1).get();
+        const doc = byEmail.docs[0];
+        if (doc) {
+          const d = doc.data();
+          userRecord = {
+            id: doc.id,
+            email: String(d.email),
+            fullName: String(d.fullName),
+            role: "ADMIN" as UserRole,
+            isActive: Boolean(d.isActive),
+          };
+        }
+      }
+      if (userRecord && userRecord.isActive) {
+        await db
+          .collection("users")
+          .doc(userRecord.id)
+          .set({ lastLoginAt: new Date().toISOString(), updatedAt: new Date().toISOString() }, { merge: true });
+      }
+    } else {
+      const res = await dbQuery<{
+        id: string;
+        email: string;
+        full_name: string;
+        role: UserRole;
+        is_active: boolean;
+      }>(
+        `SELECT "id", "email", "full_name", "role", "is_active" FROM "users" WHERE LOWER("email") = $1 LIMIT 1`,
+        [email]
+      );
+      const row = res.rows[0];
+      if (row) {
+        userRecord = {
+          id: row.id,
+          email: row.email,
+          fullName: row.full_name,
+          role: row.role,
+          isActive: row.is_active,
+        };
+        if (row.is_active) {
+          await dbQuery(`UPDATE "users" SET "last_login_at" = NOW(), "updated_at" = NOW() WHERE "id" = $1`, [
+            row.id,
+          ]);
+        }
       }
     }
-    if (userRecord && userRecord.isActive) {
-      await db
-        .collection("users")
-        .doc(userRecord.id)
-        .set({ lastLoginAt: new Date().toISOString(), updatedAt: new Date().toISOString() }, { merge: true });
-    }
-  } else {
-    const res = await dbQuery<{
-      id: string;
-      email: string;
-      full_name: string;
-      role: UserRole;
-      is_active: boolean;
-    }>(
-      `SELECT "id", "email", "full_name", "role", "is_active" FROM "users" WHERE LOWER("email") = $1 LIMIT 1`,
-      [email]
-    );
-    const row = res.rows[0];
-    if (row) {
-      userRecord = {
-        id: row.id,
-        email: row.email,
-        fullName: row.full_name,
-        role: row.role,
-        isActive: row.is_active,
-      };
-      if (row.is_active) {
-        await dbQuery(`UPDATE "users" SET "last_login_at" = NOW(), "updated_at" = NOW() WHERE "id" = $1`, [
-          row.id,
-        ]);
-      }
-    }
-  }
 
-  if (!userRecord || !userRecord.isActive) {
+    if (!userRecord || !userRecord.isActive) {
+      await recordAuditLog({
+        actorUserId: userRecord?.id ?? null,
+        action: "AUTH_LOGIN_FAILED",
+        targetType: "AUTH",
+        targetId: email,
+        beforeState: null,
+        afterState: { outcome: "FAILURE", provider: "FIREBASE", clientType: parsed.data.clientType },
+        requestId,
+        ip,
+        userAgent,
+      });
+      return jsonError(
+        403,
+        "ACCOUNT_NOT_PROVISIONED",
+        "Your Firebase account is not authorised for the NAVATEJA CRANES portal.",
+        requestId
+      );
+    }
+
+    if (hasFirebaseServiceCredentials()) {
+      await getFirebaseAdminServices()
+        .auth.setCustomUserClaims(decoded.uid, { role: userRecord.role })
+        .catch(() => {});
+    }
+
+    const session = await createUserSession({
+      userId: userRecord.id,
+      clientType: parsed.data.clientType,
+      ip,
+      userAgent,
+    });
+
     await recordAuditLog({
-      actorUserId: userRecord?.id ?? null,
-      action: "AUTH_LOGIN_FAILED",
+      actorUserId: userRecord.id,
+      action: "AUTH_LOGIN_SUCCESS",
       targetType: "AUTH",
-      targetId: email,
+      targetId: userRecord.id,
       beforeState: null,
-      afterState: { outcome: "FAILURE", provider: "FIREBASE", clientType: parsed.data.clientType },
+      afterState: {
+        role: userRecord.role,
+        provider: "FIREBASE",
+        clientType: parsed.data.clientType,
+        outcome: "SUCCESS",
+      },
       requestId,
       ip,
       userAgent,
     });
+
+    const payload: LoginResponse = {
+      user: {
+        id: userRecord.id,
+        email: userRecord.email,
+        fullName: userRecord.fullName,
+        role: userRecord.role,
+        isActive: userRecord.isActive,
+        lastLoginAt: new Date().toISOString(),
+      },
+      ...(parsed.data.clientType === "ANDROID"
+        ? { accessToken: session.accessToken, refreshToken: session.refreshToken! }
+        : {}),
+      expiresAt: session.expiresAt.toISOString(),
+    };
+
+    const res = jsonAdmin(payload, 200, requestId);
+    if (parsed.data.clientType === "WEB") {
+      res.cookies.set(SESSION_COOKIE_NAME, session.accessToken, getCookieAttributes(session.expiresAt));
+    }
+    return res;
+  } catch (error) {
     return jsonError(
-      403,
-      "ACCOUNT_NOT_PROVISIONED",
-      "Your Firebase account is not authorised for the NAVATEJA CRANES portal.",
+      503,
+      "SERVER_CONFIG_ERROR",
+      error instanceof Error ? error.message : "Authentication service unavailable.",
       requestId
     );
   }
-
-  if (hasFirebaseServiceCredentials()) {
-    await getFirebaseAdminServices()
-      .auth.setCustomUserClaims(decoded.uid, { role: userRecord.role })
-      .catch(() => {});
-  }
-
-  const session = await createUserSession({
-    userId: userRecord.id,
-    clientType: parsed.data.clientType,
-    ip,
-    userAgent,
-  });
-
-  await recordAuditLog({
-    actorUserId: userRecord.id,
-    action: "AUTH_LOGIN_SUCCESS",
-    targetType: "AUTH",
-    targetId: userRecord.id,
-    beforeState: null,
-    afterState: {
-      role: userRecord.role,
-      provider: "FIREBASE",
-      clientType: parsed.data.clientType,
-      outcome: "SUCCESS",
-    },
-    requestId,
-    ip,
-    userAgent,
-  });
-
-  const payload: LoginResponse = {
-    user: {
-      id: userRecord.id,
-      email: userRecord.email,
-      fullName: userRecord.fullName,
-      role: userRecord.role,
-      isActive: userRecord.isActive,
-      lastLoginAt: new Date().toISOString(),
-    },
-    ...(parsed.data.clientType === "ANDROID"
-      ? { accessToken: session.accessToken, refreshToken: session.refreshToken! }
-      : {}),
-    expiresAt: session.expiresAt.toISOString(),
-  };
-
-  const res = jsonAdmin(payload, 200, requestId);
-  if (parsed.data.clientType === "WEB") {
-    res.cookies.set(SESSION_COOKIE_NAME, session.accessToken, getCookieAttributes(session.expiresAt));
-  }
-  return res;
 }

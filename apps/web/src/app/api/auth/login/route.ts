@@ -74,135 +74,144 @@ export async function POST(request: NextRequest) {
   }
 
   const { email, password, clientType } = parsed.data;
-  const env = getEnv();
+  try {
+    const env = getEnv();
 
-  let matchedUser: {
-    id: string;
-    email: string;
-    fullName: string;
-    role: UserRole;
-    isActive: boolean;
-  } | null = null;
-  let valid = false;
+    let matchedUser: {
+      id: string;
+      email: string;
+      fullName: string;
+      role: UserRole;
+      isActive: boolean;
+    } | null = null;
+    let valid = false;
 
-  if (env.dataBackend === "firestore") {
-    const firebaseUid = await verifyViaFirebasePassword(email, password);
-    if (firebaseUid) {
-      const db = getFirebaseAdminServices().firestore;
-      const byUid = await db.collection("users").doc(firebaseUid).get();
-      const doc = byUid.exists
-        ? byUid
-        : (await db.collection("users").where("email", "==", email).limit(1).get()).docs[0];
-      if (doc && doc.exists) {
-        const d = doc.data()!;
-        matchedUser = {
-          id: doc.id,
-          email: String(d.email),
-          fullName: String(d.fullName),
-          role: "ADMIN" as UserRole,
-          isActive: Boolean(d.isActive),
-        };
-        valid = matchedUser.isActive;
+    if (env.dataBackend === "firestore") {
+      const firebaseUid = await verifyViaFirebasePassword(email, password);
+      if (firebaseUid) {
+        const db = getFirebaseAdminServices().firestore;
+        const byUid = await db.collection("users").doc(firebaseUid).get();
+        const doc = byUid.exists
+          ? byUid
+          : (await db.collection("users").where("email", "==", email).limit(1).get()).docs[0];
+        if (doc && doc.exists) {
+          const d = doc.data()!;
+          matchedUser = {
+            id: doc.id,
+            email: String(d.email),
+            fullName: String(d.fullName),
+            role: "ADMIN" as UserRole,
+            isActive: Boolean(d.isActive),
+          };
+          valid = matchedUser.isActive;
+          if (valid) {
+            await db
+              .collection("users")
+              .doc(doc.id)
+              .set({ lastLoginAt: new Date().toISOString(), updatedAt: new Date().toISOString() }, { merge: true });
+          }
+        }
+      }
+    } else {
+      const userRes = await dbQuery<UserLoginRow>(
+        `SELECT "id", "email", "full_name", "password_hash", "role", "is_active", "last_login_at"
+         FROM "users" WHERE LOWER("email") = $1 LIMIT 1`,
+        [email]
+      );
+      const user = userRes.rows[0];
+      if (user && user.is_active) {
+        const localOk = await verifyPassword(password, user.password_hash);
+        if (localOk) {
+          valid = true;
+        } else if (process.env.NODE_ENV !== "test") {
+          // Also permit Firebase Auth-verified password for accounts created directly in Firebase Auth
+          const fbUid = await verifyViaFirebasePassword(email, password);
+          valid = Boolean(fbUid);
+        }
         if (valid) {
-          await db
-            .collection("users")
-            .doc(doc.id)
-            .set({ lastLoginAt: new Date().toISOString(), updatedAt: new Date().toISOString() }, { merge: true });
+          matchedUser = {
+            id: user.id,
+            email: user.email,
+            fullName: user.full_name,
+            role: user.role,
+            isActive: user.is_active,
+          };
+          await dbQuery(`UPDATE "users" SET "last_login_at" = NOW(), "updated_at" = NOW() WHERE "id" = $1`, [
+            user.id,
+          ]);
         }
       }
     }
-  } else {
-    const userRes = await dbQuery<UserLoginRow>(
-      `SELECT "id", "email", "full_name", "password_hash", "role", "is_active", "last_login_at"
-       FROM "users" WHERE LOWER("email") = $1 LIMIT 1`,
-      [email]
-    );
-    const user = userRes.rows[0];
-    if (user && user.is_active) {
-      const localOk = await verifyPassword(password, user.password_hash);
-      if (localOk) {
-        valid = true;
-      } else if (process.env.NODE_ENV !== "test") {
-        // Also permit Firebase Auth-verified password for accounts created directly in Firebase Auth
-        const fbUid = await verifyViaFirebasePassword(email, password);
-        valid = Boolean(fbUid);
-      }
-      if (valid) {
-        matchedUser = {
-          id: user.id,
-          email: user.email,
-          fullName: user.full_name,
-          role: user.role,
-          isActive: user.is_active,
-        };
-        await dbQuery(`UPDATE "users" SET "last_login_at" = NOW(), "updated_at" = NOW() WHERE "id" = $1`, [
-          user.id,
-        ]);
-      }
-    }
-  }
 
-  if (!matchedUser || !valid) {
+    if (!matchedUser || !valid) {
+      await recordAuditLog({
+        actorUserId: matchedUser?.id ?? null,
+        action: "AUTH_LOGIN_FAILED",
+        targetType: "AUTH",
+        targetId: email,
+        beforeState: null,
+        afterState: { outcome: "FAILURE", clientType },
+        requestId,
+        ip,
+        userAgent,
+      });
+      return jsonError(401, "INVALID_CREDENTIALS", "Invalid email or password.", requestId);
+    }
+
+    if (hasFirebaseServiceCredentials() && env.dataBackend === "firestore") {
+      await getFirebaseAdminServices()
+        .auth.setCustomUserClaims(matchedUser.id, { role: matchedUser.role })
+        .catch(() => {});
+    }
+
+    const session = await createUserSession({
+      userId: matchedUser.id,
+      clientType,
+      ip,
+      userAgent,
+    });
+
     await recordAuditLog({
-      actorUserId: matchedUser?.id ?? null,
-      action: "AUTH_LOGIN_FAILED",
+      actorUserId: matchedUser.id,
+      action: "AUTH_LOGIN_SUCCESS",
       targetType: "AUTH",
-      targetId: email,
+      targetId: matchedUser.id,
       beforeState: null,
-      afterState: { outcome: "FAILURE", clientType },
+      afterState: { role: matchedUser.role, clientType, outcome: "SUCCESS" },
       requestId,
       ip,
       userAgent,
     });
-    return jsonError(401, "INVALID_CREDENTIALS", "Invalid email or password.", requestId);
+
+    const payload: LoginResponse = {
+      user: {
+        id: matchedUser.id,
+        email: matchedUser.email,
+        fullName: matchedUser.fullName,
+        role: matchedUser.role,
+        isActive: matchedUser.isActive,
+        lastLoginAt: new Date().toISOString(),
+      },
+      ...(clientType === "ANDROID"
+        ? {
+            accessToken: session.accessToken,
+            refreshToken: session.refreshToken!,
+          }
+        : {}),
+      expiresAt: session.expiresAt.toISOString(),
+    };
+
+    const res = jsonAdmin(payload, 200, requestId);
+    if (clientType === "WEB") {
+      res.cookies.set(SESSION_COOKIE_NAME, session.accessToken, getCookieAttributes(session.expiresAt));
+    }
+    return res;
+  } catch (error) {
+    return jsonError(
+      503,
+      "SERVER_CONFIG_ERROR",
+      error instanceof Error ? error.message : "Authentication service unavailable.",
+      requestId
+    );
   }
-
-  if (hasFirebaseServiceCredentials() && env.dataBackend === "firestore") {
-    await getFirebaseAdminServices()
-      .auth.setCustomUserClaims(matchedUser.id, { role: matchedUser.role })
-      .catch(() => {});
-  }
-
-  const session = await createUserSession({
-    userId: matchedUser.id,
-    clientType,
-    ip,
-    userAgent,
-  });
-
-  await recordAuditLog({
-    actorUserId: matchedUser.id,
-    action: "AUTH_LOGIN_SUCCESS",
-    targetType: "AUTH",
-    targetId: matchedUser.id,
-    beforeState: null,
-    afterState: { role: matchedUser.role, clientType, outcome: "SUCCESS" },
-    requestId,
-    ip,
-    userAgent,
-  });
-
-  const payload: LoginResponse = {
-    user: {
-      id: matchedUser.id,
-      email: matchedUser.email,
-      fullName: matchedUser.fullName,
-      role: matchedUser.role,
-      isActive: matchedUser.isActive,
-      lastLoginAt: new Date().toISOString(),
-    },
-    ...(clientType === "ANDROID"
-      ? {
-          accessToken: session.accessToken,
-          refreshToken: session.refreshToken!,
-        }
-      : {}),
-    expiresAt: session.expiresAt.toISOString(),
-  };
-
-  const res = jsonAdmin(payload, 200, requestId);
-  if (clientType === "WEB") {
-    res.cookies.set(SESSION_COOKIE_NAME, session.accessToken, getCookieAttributes(session.expiresAt));
-  }
-  return res;
 }
