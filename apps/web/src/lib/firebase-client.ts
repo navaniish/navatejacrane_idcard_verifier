@@ -4,7 +4,7 @@ import { connectFirestoreEmulator, getFirestore, type Firestore } from "firebase
 import { connectStorageEmulator, getStorage, type FirebaseStorage } from "firebase/storage";
 
 export const FIREBASE_WEB_CONFIG: FirebaseOptions = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyDliMUkJQJt3coNJ76s20ZwM2kNeFWKK_4",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   authDomain:
     process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ||
     "navateja-cranes-idverification.firebaseapp.com",

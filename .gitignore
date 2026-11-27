@@ -6,3 +6,10 @@ node_modules/
 dist/
 *.tsbuildinfo
 .expo/
+# Firebase credentials - never commit real keys
+apps/mobile/google-services.json
+apps/mobile/GoogleService-Info.plist
+*.keystore
+*-service-account.json
+*-firebase-adminsdk-*.json
+
