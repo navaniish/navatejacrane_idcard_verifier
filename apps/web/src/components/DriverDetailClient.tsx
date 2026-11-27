@@ -536,8 +536,9 @@ export function DriverDetailClient({
                     }}
                   >
                     <div style={{ fontWeight: 700, color: "#1F2937" }}>{item.action}</div>
-                    <div style={{ color: "#4B5563" }}>
-                      {item.actorEmail || "System"} &bull; {new Date(item.createdAt).toLocaleString("en-GB")}
+                    <div style={{ color: "#4B5563" }} suppressHydrationWarning>
+                      {item.actorEmail || "System"} &bull;{" "}
+                      {new Date(item.createdAt).toLocaleString("en-GB", { timeZone: "Asia/Kolkata" })}
                     </div>
                   </li>
                 ))}

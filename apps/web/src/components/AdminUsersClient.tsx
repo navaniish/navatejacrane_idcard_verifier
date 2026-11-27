@@ -187,8 +187,10 @@ export function AdminUsersClient({
                   </span>
                 </td>
                 <td data-label="Status">{u.isActive ? "Active" : "Disabled"}</td>
-                <td data-label="Last Login">
-                  {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString("en-GB") : "Never"}
+                <td data-label="Last Login" suppressHydrationWarning>
+                  {u.lastLoginAt
+                    ? new Date(u.lastLoginAt).toLocaleString("en-GB", { timeZone: "Asia/Kolkata" })
+                    : "Never"}
                 </td>
                 <td data-label="Action">
                   {u.id !== currentUserId && (
