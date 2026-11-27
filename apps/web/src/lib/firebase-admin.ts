@@ -79,10 +79,10 @@ export function getFirebaseAdminApp(): App {
     });
   }
 
-  return initializeApp({
-    projectId: FIREBASE_PROJECT_ID,
-    storageBucket: FIREBASE_STORAGE_BUCKET,
-  });
+  // No credentials available — throw a clear error so callers can return 503 JSON
+  throw new Error(
+    "Firebase Admin credentials not configured. Set FIREBASE_SERVICE_ACCOUNT_JSON on Vercel (Project Settings → Environment Variables)."
+  );
 }
 
 export function getFirebaseAdminServices(): {
