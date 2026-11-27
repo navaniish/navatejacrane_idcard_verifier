@@ -108,6 +108,12 @@ export async function POST(
     if (err instanceof InvalidPhotoError) {
       return jsonError(400, "INVALID_PHOTO", err.message, requestId);
     }
-    return jsonError(500, "UPLOAD_FAILED", "Unable to process driver photograph.", requestId);
+    console.error("[driver-photo-upload]", err);
+    return jsonError(
+      500,
+      "UPLOAD_FAILED",
+      err instanceof Error ? err.message : "Unable to process driver photograph.",
+      requestId
+    );
   }
 }

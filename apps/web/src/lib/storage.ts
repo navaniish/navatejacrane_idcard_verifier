@@ -7,6 +7,11 @@ import { getFirebaseAdminServices } from "./firebase-admin";
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const ALLOWED_FORMATS = new Set(["jpeg", "png", "webp"]);
+const FIRESTORE_PHOTO_PREFIX = "firestore:";
+
+function firestorePhotoDocId(objectKey: string): string {
+  return objectKey.replace(/[^a-zA-Z0-9_-]/g, "_");
+}
 
 export class InvalidPhotoError extends Error {
   constructor(message: string) {
@@ -56,16 +61,31 @@ export async function sanitizeAndStoreDriverPhoto(
   const env = getEnv();
 
   if (env.storageDriver === "firebase") {
-    const { storage, storageBucketName } = getFirebaseAdminServices();
-    const bucket = storage.bucket(storageBucketName);
-    await bucket.file(objectKey).save(sanitized, {
-      resumable: false,
-      contentType: "image/jpeg",
-      metadata: {
-        cacheControl: "private, no-store",
-      },
-    });
-    return { objectKey, byteLength: sanitized.length };
+    const { firestore, storage, storageBucketName } = getFirebaseAdminServices();
+    try {
+      const bucket = storage.bucket(storageBucketName);
+      await bucket.file(objectKey).save(sanitized, {
+        resumable: false,
+        contentType: "image/jpeg",
+        metadata: {
+          cacheControl: "private, no-store",
+        },
+      });
+      return { objectKey, byteLength: sanitized.length };
+    } catch (err) {
+      // Fallback to Firestore `driver_photos` if the Cloud Storage bucket is not provisioned yet
+      const fsKey = `${FIRESTORE_PHOTO_PREFIX}${objectKey}`;
+      await firestore.collection("driver_photos").doc(firestorePhotoDocId(fsKey)).set({
+        objectKey: fsKey,
+        driverId,
+        contentType: "image/jpeg",
+        dataBase64: sanitized.toString("base64"),
+        byteLength: sanitized.length,
+        updatedAt: new Date().toISOString(),
+        fallbackReason: err instanceof Error ? err.message : "storage_unavailable",
+      });
+      return { objectKey: fsKey, byteLength: sanitized.length };
+    }
   }
 
   if (env.storageDriver === "s3") {
@@ -84,8 +104,20 @@ export async function sanitizeAndStoreDriverPhoto(
 
 export async function readDriverPhotoBuffer(objectKey: string | null | undefined): Promise<Buffer | null> {
   if (!objectKey) return null;
-  const env = getEnv();
 
+  if (objectKey.startsWith(FIRESTORE_PHOTO_PREFIX)) {
+    try {
+      const { firestore } = getFirebaseAdminServices();
+      const snap = await firestore.collection("driver_photos").doc(firestorePhotoDocId(objectKey)).get();
+      if (!snap.exists) return null;
+      const b64 = snap.data()?.dataBase64;
+      return typeof b64 === "string" ? Buffer.from(b64, "base64") : null;
+    } catch {
+      return null;
+    }
+  }
+
+  const env = getEnv();
   if (env.storageDriver === "firebase") {
     try {
       const { storage, storageBucketName } = getFirebaseAdminServices();
@@ -112,8 +144,18 @@ export async function readDriverPhotoDataUrl(objectKey: string | null | undefine
 
 export async function deleteStoredObject(objectKey: string | null | undefined): Promise<void> {
   if (!objectKey) return;
-  const env = getEnv();
 
+  if (objectKey.startsWith(FIRESTORE_PHOTO_PREFIX)) {
+    try {
+      const { firestore } = getFirebaseAdminServices();
+      await firestore.collection("driver_photos").doc(firestorePhotoDocId(objectKey)).delete();
+    } catch {
+      // Ignore deletion errors for absent objects
+    }
+    return;
+  }
+
+  const env = getEnv();
   if (env.storageDriver === "firebase") {
     try {
       const { storage, storageBucketName } = getFirebaseAdminServices();
