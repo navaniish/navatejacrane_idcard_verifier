@@ -14,8 +14,8 @@ export const FIREBASE_WEB_CONFIG: FirebaseOptions = {
     "navateja-cranes-idverification.firebasestorage.app",
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "234903651518",
   appId:
-    process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:234903651518:web:b80332159957969c2d8aef",
-  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID || "G-MV828TL4N2",
+    process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:234903651518:web:5b52335357188aaf2d8aef",
+  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID || "G-ZBGP2BY05M",
 };
 
 let emulatorsConnected = false;
