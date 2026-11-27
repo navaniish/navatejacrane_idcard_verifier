@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "NAVATEJA CRANES Driver ID",
+    "slug": "navateja-cranes-driver-id",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/brand/navateja-mark-cutout@3x.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFFFFF",
+    "splash": {
+      "image": "./assets/brand/navateja-master-cutout@3x.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
+    "android": {
+      "package": "com.navatejacranes.driverid",
+      "googleServicesFile": "./google-services.json",
+      "versionCode": 1,
+      "backgroundColor": "#FFFFFF",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/brand/navateja-mark-cutout@3x.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "permissions": [
+        "android.permission.CAMERA"
+      ],
+      "minSdkVersion": 29,
+      "compileSdkVersion": 35,
+      "targetSdkVersion": 35
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow NAVATEJA CRANES Driver ID to scan driver QR codes and capture photographs."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow NAVATEJA CRANES Driver ID to upload driver photographs from gallery."
+        }
+      ],
+      "expo-secure-store"
+    ],
+    "extra": {
+      "apiBaseUrl": "http://10.0.2.2:3000"
+    }
+  }
+}

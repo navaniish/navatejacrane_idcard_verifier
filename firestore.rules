@@ -1,0 +1,133 @@
+rules_version = '2';
+
+// ============================================================================
+// Assumed Data Model — NAVATEJA CRANES EV Driver ID Verification
+// Project: navateja-cranes-idverification (Standard Edition Firestore, (default))
+// ============================================================================
+//
+// All driver CRUD, QR verification token lookup/rotation, field-level
+// AES-256-GCM encryption/decryption, rate-limited public verification
+// (/api/verify/:token, /v/:token), and append-only audit logging run through
+// the authenticated Next.js backend via Firebase Admin SDK (bypasses rules).
+//
+// Collection: users/{userId}
+//   - email: string
+//   - fullName: string
+//   - role: 'ADMIN'
+//   - isActive: bool
+//   - lastLoginAt: timestamp | null
+//   - createdAt: timestamp
+//   - updatedAt: timestamp
+//
+// Collection: system_settings/{settingId}
+//   - Non-sensitive company display, card template, and retention settings
+//
+// Backend-only collections (all client SDK read/write operations denied):
+//   - drivers/{driverId}
+//   - verification_tokens/{tokenId}
+//   - sessions/{sessionId}
+//   - audit_logs/{logId}
+//   - verification_events/{eventId}
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Verify caller has a valid Firebase Auth token.
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Verify caller UID matches the target user document ID.
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Enforce the single allowed application role ('ADMIN').
+    function isValidRole(role) {
+      return role is string && role == 'ADMIN';
+    }
+
+    // Validate a provisioned Firestore user profile is active with the 'ADMIN' role.
+    function isActiveAdminData(userData) {
+      return 'isActive' in userData
+        && userData.isActive is bool
+        && userData.isActive == true
+        && (!('role' in userData) || isValidRole(userData.role));
+    }
+
+    // If a users/{uid} document exists for the authenticated caller, enforce that
+    // the account is still active and holds the 'ADMIN' role in Firestore before
+    // the short-lived Firebase Auth JWT expires. If no Firestore profile exists
+    // yet (e.g. custom-claim-only bootstrap), defer to the verified token claim.
+    function isCallerActiveAdmin() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        || isActiveAdminData(
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data
+        );
+    }
+
+    // Verified active ADMIN via custom token claim + active Firestore status check.
+    function isAdmin() {
+      return isAuthenticated()
+        && 'role' in request.auth.token
+        && isValidRole(request.auth.token.role)
+        && isCallerActiveAdmin();
+    }
+
+    // Active authenticated owner reading their own user document.
+    function isActiveUserOwner(userId) {
+      return isOwner(userId)
+        && resource != null
+        && 'isActive' in resource.data
+        && resource.data.isActive is bool
+        && resource.data.isActive == true
+        && (!('role' in resource.data) || isValidRole(resource.data.role));
+    }
+
+    // 1. Admin Portal Users
+    // Only an active self-owner or verified active ADMIN may get a user doc.
+    // Listing is disabled (no user enumeration) and all client writes are blocked
+    // to prevent role or isActive privilege escalation.
+    match /users/{userId} {
+      allow get: if isAdmin() || isActiveUserOwner(userId);
+      allow list: if false;
+      allow write: if false;
+    }
+
+    // 2. Non-sensitive Company Display Settings
+    // Authenticated active ADMIN users may get a setting doc.
+    // Listing and all client writes are disabled.
+    match /system_settings/{settingId} {
+      allow get: if isAdmin();
+      allow list: if false;
+      allow write: if false;
+    }
+
+    // 3. Backend-Only Collections (strictly accessed via Next.js Firebase Admin SDK)
+    match /drivers/{driverId} {
+      allow read, write: if false;
+    }
+
+    match /verification_tokens/{tokenId} {
+      allow read, write: if false;
+    }
+
+    match /sessions/{sessionId} {
+      allow read, write: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow read, write: if false;
+    }
+
+    match /verification_events/{eventId} {
+      allow read, write: if false;
+    }
+
+    // 4. Default Deny Catch-All (denies all unmatched collections and subcollections)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

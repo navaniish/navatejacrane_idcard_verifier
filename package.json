@@ -1,0 +1,25 @@
+{
+  "name": "navateja-driver-id",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NAVATEJA CRANES EV Driver ID Verification System (White-Background Web Portal, Public QR Verification, CR80 Portrait PDF, and Android Companion App)",
+  "workspaces": [
+    "apps/web",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm --workspace=@navateja/web run dev",
+    "build": "npm --workspace=@navateja/web run build",
+    "start": "npm --workspace=@navateja/web run start",
+    "typecheck": "npm --workspace=@navateja/validation run typecheck && npm --workspace=@navateja/api-contract run typecheck && npm --workspace=@navateja/ui run typecheck && npm --workspace=@navateja/card-template run typecheck && npm --workspace=@navateja/web run typecheck",
+    "test": "npm --workspace=@navateja/web run test",
+    "db:generate": "prisma generate --schema=prisma/schema.prisma",
+    "db:migrate": "prisma migrate deploy --schema=prisma/schema.prisma",
+    "db:seed": "tsx prisma/seed.ts"
+  },
+  "devDependencies": {
+    "prisma": "^6.6.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

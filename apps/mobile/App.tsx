@@ -1,0 +1,149 @@
+import React, { useEffect, useState } from "react";
+import { Image, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import type { AuthUser } from "@navateja/api-contract";
+import { BRAND_COLORS } from "@navateja/ui";
+import { fetchCurrentUser, logoutAdmin } from "./src/api/client";
+import { CreateDriverScreen } from "./src/screens/CreateDriverScreen";
+import { DriverDetailScreen } from "./src/screens/DriverDetailScreen";
+import { DriversScreen } from "./src/screens/DriversScreen";
+import { LoginScreen } from "./src/screens/LoginScreen";
+import { ScannerScreen } from "./src/screens/ScannerScreen";
+
+type Route =
+  | { name: "drivers" }
+  | { name: "create" }
+  | { name: "detail"; driverId: string }
+  | { name: "scanner" };
+
+export default function App() {
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [route, setRoute] = useState<Route>({ name: "drivers" });
+
+  useEffect(() => {
+    fetchCurrentUser()
+      .then((u) => setUser(u))
+      .catch(() => setUser(null))
+      .finally(() => setCheckingSession(false));
+  }, []);
+
+  async function handleLogout() {
+    await logoutAdmin();
+    setUser(null);
+    setRoute({ name: "drivers" });
+  }
+
+  if (checkingSession) {
+    return (
+      <SafeAreaView style={styles.splash}>
+        <StatusBar style="dark" />
+        <Image
+          source={require("./assets/brand/navateja-master-cutout@3x.png")}
+          style={{ width: 170, height: 110 }}
+          resizeMode="contain"
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (!user) {
+    return (
+      <SafeAreaView style={styles.root}>
+        <StatusBar style="dark" />
+        <LoginScreen onLoggedIn={(u) => setUser(u)} />
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.root}>
+      <StatusBar style="dark" />
+      <View style={styles.accentBar} />
+      <View style={styles.header}>
+        <Image
+          source={require("./assets/brand/navateja-horizontal-cutout@3x.png")}
+          style={styles.headerLogo}
+          resizeMode="contain"
+        />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Text style={styles.roleBadge}>{user.role}</Text>
+          <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
+            <Text style={styles.logoutText}>Sign Out</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {route.name === "drivers" && (
+        <DriversScreen
+          user={user}
+          onSelectDriver={(driverId) => setRoute({ name: "detail", driverId })}
+          onOpenCreate={() => setRoute({ name: "create" })}
+          onOpenScanner={() => setRoute({ name: "scanner" })}
+        />
+      )}
+
+      {route.name === "create" && (
+        <CreateDriverScreen
+          onCreated={(driver) => setRoute({ name: "detail", driverId: driver.id })}
+          onCancel={() => setRoute({ name: "drivers" })}
+        />
+      )}
+
+      {route.name === "detail" && (
+        <DriverDetailScreen
+          driverId={route.driverId}
+          user={user}
+          onBack={() => setRoute({ name: "drivers" })}
+        />
+      )}
+
+      {route.name === "scanner" && (
+        <ScannerScreen onClose={() => setRoute({ name: "drivers" })} />
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: BRAND_COLORS.white },
+  splash: {
+    flex: 1,
+    backgroundColor: BRAND_COLORS.white,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  accentBar: { height: 4, backgroundColor: BRAND_COLORS.safetyYellow },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: BRAND_COLORS.lightGray,
+    backgroundColor: BRAND_COLORS.white,
+  },
+  headerLogo: { width: 140, height: 36 },
+  roleBadge: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: BRAND_COLORS.steelBlue,
+    backgroundColor: BRAND_COLORS.steelBlueSoft,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  logoutBtn: {
+    borderWidth: 1,
+    borderColor: BRAND_COLORS.borderStrong,
+    borderRadius: 6,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+  },
+  logoutText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: BRAND_COLORS.industrialCharcoal,
+  },
+});

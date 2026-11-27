@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "234903651518",
+    "project_id": "navateja-cranes-idverification",
+    "storage_bucket": "navateja-cranes-idverification.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:234903651518:android:4fcfee073199e0292d8aef",
+        "android_client_info": {
+          "package_name": "com.navatejacranes.driverid"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCHqWYd-7rT8sOTTOIEGt-HbcDLBRLCpb0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
