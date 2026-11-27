@@ -48,12 +48,18 @@ export function getEnv(): AppEnv {
   }
 
   const root = getWorkspaceRoot();
-  const rawLocalStorage = process.env.LOCAL_STORAGE_DIR || ".data/private-storage";
+  const isVercel = Boolean(process.env.VERCEL);
+  const rawLocalStorage =
+    process.env.LOCAL_STORAGE_DIR ||
+    (isVercel ? "/tmp/navateja-cranes/private-storage" : ".data/private-storage");
   const localStorageDir = path.isAbsolute(rawLocalStorage)
     ? rawLocalStorage
     : path.resolve(root, rawLocalStorage);
 
-  const defaultPgLitePath = `pglite://${path.resolve(root, ".data/pglite")}`;
+  const defaultPgLiteDir = isVercel
+    ? "/tmp/navateja-cranes/pglite"
+    : path.resolve(root, ".data/pglite");
+  const defaultPgLitePath = `pglite://${defaultPgLiteDir}`;
   const databaseUrl = process.env.DATABASE_URL || defaultPgLitePath;
 
   let dataBackend: DataBackend = "pglite";
@@ -79,9 +85,15 @@ export function getEnv(): AppEnv {
     storageDriver = "firebase";
   }
 
+  const fallbackAppUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3000";
+
   return {
     nodeEnv,
-    appUrl: (process.env.APP_URL || "http://localhost:3000").replace(/\/+$/, ""),
+    appUrl: (process.env.APP_URL || fallbackAppUrl).replace(/\/+$/, ""),
     databaseUrl,
     dataBackend,
     sessionSecret: sessionSecret || "dev-only-navateja-session-secret-change-in-production-32bytes",
