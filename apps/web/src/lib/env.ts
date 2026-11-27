@@ -127,9 +127,17 @@ export function getEnv(): AppEnv {
       ? `https://${process.env.VERCEL_URL}`
       : "http://localhost:3000";
 
+  const configuredAppUrl = process.env.APP_URL?.trim();
+  const isLocalhostUrl = Boolean(
+    configuredAppUrl && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(configuredAppUrl)
+  );
+  const resolvedAppUrl = (
+    !configuredAppUrl || (isVercel && isLocalhostUrl) ? fallbackAppUrl : configuredAppUrl
+  ).replace(/\/+$/, "");
+
   return {
     nodeEnv,
-    appUrl: (process.env.APP_URL || fallbackAppUrl).replace(/\/+$/, ""),
+    appUrl: resolvedAppUrl,
     databaseUrl,
     dataBackend,
     sessionSecret: sessionSecret || "dev-only-navateja-session-secret-change-in-production-32bytes",
