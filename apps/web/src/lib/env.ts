@@ -1,5 +1,26 @@
+import fs from "node:fs";
 import path from "node:path";
-import { hasFirebaseServiceCredentials } from "./firebase-admin";
+
+function hasFirebaseServiceCredentials(): boolean {
+  if (
+    process.env.FIRESTORE_EMULATOR_HOST ||
+    process.env.FIREBASE_AUTH_EMULATOR_HOST ||
+    process.env.K_SERVICE ||
+    process.env.FUNCTION_TARGET ||
+    process.env.FIREBASE_SERVICE_ACCOUNT_JSON
+  ) {
+    return true;
+  }
+  const gac = process.env.GOOGLE_APPLICATION_CREDENTIALS;
+  if (gac && fs.existsSync(gac)) {
+    return true;
+  }
+  const localSaCandidates = [
+    path.resolve(process.cwd(), ".data/firebase-service-account.json"),
+    path.resolve(process.cwd(), "../../.data/firebase-service-account.json"),
+  ];
+  return localSaCandidates.some((c) => fs.existsSync(c));
+}
 
 export type DataBackend = "pglite" | "postgres" | "firestore";
 export type StorageDriver = "local" | "s3" | "firebase";
