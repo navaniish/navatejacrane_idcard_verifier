@@ -35,7 +35,10 @@ export function getEnv(): AppEnv {
   const tokenPepper = process.env.TOKEN_PEPPER || "";
   const fieldEncryptionKey = process.env.FIELD_ENCRYPTION_KEY || "";
 
-  if (isProd) {
+  // On Vercel (serverless), we never throw at module-init / RSC render time for missing secrets.
+  // Instead, routes that need real secrets will return 503 JSON; unauthenticated routes still work.
+  const isVercelRuntime = Boolean(process.env.VERCEL);
+  if (isProd && !isVercelRuntime) {
     if (sessionSecret.length < 32 || sessionSecret.includes("replace-with")) {
       throw new Error("SESSION_SECRET must be set to a strong 32+ char secret in production.");
     }
