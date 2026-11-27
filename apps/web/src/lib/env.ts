@@ -76,15 +76,27 @@ export function getEnv(): AppEnv {
   const rawLocalStorage =
     process.env.LOCAL_STORAGE_DIR ||
     (isVercel ? "/tmp/navateja-cranes/private-storage" : ".data/private-storage");
-  const localStorageDir = path.isAbsolute(rawLocalStorage)
-    ? rawLocalStorage
-    : path.resolve(root, rawLocalStorage);
+  const localStorageDir =
+    isVercel && !path.isAbsolute(rawLocalStorage)
+      ? "/tmp/navateja-cranes/private-storage"
+      : path.isAbsolute(rawLocalStorage)
+        ? rawLocalStorage
+        : path.resolve(root, rawLocalStorage);
 
   const defaultPgLiteDir = isVercel
     ? "/tmp/navateja-cranes/pglite"
     : path.resolve(root, ".data/pglite");
   const defaultPgLitePath = `pglite://${defaultPgLiteDir}`;
-  const databaseUrl = process.env.DATABASE_URL || defaultPgLitePath;
+  let databaseUrl = process.env.DATABASE_URL || defaultPgLitePath;
+  if (
+    isVercel &&
+    databaseUrl.startsWith("pglite://") &&
+    !databaseUrl.startsWith("pglite:///") &&
+    databaseUrl !== "pglite://:memory:" &&
+    !databaseUrl.startsWith("pglite://memory://")
+  ) {
+    databaseUrl = defaultPgLitePath;
+  }
 
   let dataBackend: DataBackend = "pglite";
   if (process.env.DATA_BACKEND === "firestore") {
