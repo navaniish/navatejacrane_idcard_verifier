@@ -4,7 +4,9 @@ import {
   BackHandler,
   Image,
   Linking,
+  Platform,
   SafeAreaView,
+  StatusBar as RNStatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -20,6 +22,9 @@ import { DriverDetailScreen } from "./src/screens/DriverDetailScreen";
 import { DriversScreen } from "./src/screens/DriversScreen";
 import { LoginScreen } from "./src/screens/LoginScreen";
 import { ScannerScreen } from "./src/screens/ScannerScreen";
+
+const ANDROID_STATUS_BAR_HEIGHT =
+  Platform.OS === "android" ? (RNStatusBar.currentHeight ?? 28) : 0;
 
 type Route =
   | { name: "drivers" }
@@ -125,7 +130,7 @@ export default function App() {
           style={styles.headerLogo}
           resizeMode="contain"
         />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <View style={styles.headerActions}>
           <Text style={styles.roleBadge}>{user.role}</Text>
           <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
             <Text style={styles.logoutText}>Sign Out</Text>
@@ -165,25 +170,37 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: BRAND_COLORS.white },
+  root: {
+    flex: 1,
+    backgroundColor: BRAND_COLORS.white,
+    paddingTop: ANDROID_STATUS_BAR_HEIGHT,
+  },
   splash: {
     flex: 1,
     backgroundColor: BRAND_COLORS.white,
     justifyContent: "center",
     alignItems: "center",
+    paddingTop: ANDROID_STATUS_BAR_HEIGHT,
   },
-  accentBar: { height: 4, backgroundColor: BRAND_COLORS.safetyYellow },
+  accentBar: { height: 3, backgroundColor: BRAND_COLORS.safetyYellow },
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 7,
+    minHeight: 46,
     borderBottomWidth: 1,
     borderBottomColor: BRAND_COLORS.lightGray,
     backgroundColor: BRAND_COLORS.white,
   },
-  headerLogo: { width: 140, height: 36 },
+  headerLogo: { width: 126, height: 30, flexShrink: 1 },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexShrink: 0,
+  },
   roleBadge: {
     fontSize: 11,
     fontWeight: "800",
