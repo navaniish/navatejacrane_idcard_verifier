@@ -4,7 +4,7 @@
     "slug": "navateja-cranes-driver-id",
     "version": "1.0.1",
     "orientation": "portrait",
-    "icon": "./assets/brand/navateja-mark-cutout@3x.png",
+    "icon": "./assets/brand/app-icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#FFFFFF",
     "splash": {
@@ -18,7 +18,7 @@
       "versionCode": 2,
       "backgroundColor": "#FFFFFF",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/brand/navateja-mark-cutout@3x.png",
+        "foregroundImage": "./assets/brand/adaptive-foreground.png",
         "backgroundColor": "#FFFFFF"
       },
       "permissions": [
