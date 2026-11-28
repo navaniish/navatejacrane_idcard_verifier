@@ -6,6 +6,7 @@ node_modules/
 dist/
 *.tsbuildinfo
 .expo/
+apps/mobile/android/
 # Firebase credentials - never commit real keys
 apps/mobile/google-services.json
 apps/mobile/GoogleService-Info.plist

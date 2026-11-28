@@ -35,7 +35,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: (user: AuthUser) => vo
       <View style={styles.accentBar} />
       <View style={styles.card}>
         <Image
-          source={require("../../assets/brand/navateja-master-cutout@3x.png")}
+          source={require("../../assets/brand/navateja-master-cutout.png")}
           style={styles.logo}
           resizeMode="contain"
         />

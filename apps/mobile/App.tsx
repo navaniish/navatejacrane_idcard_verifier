@@ -39,7 +39,7 @@ export default function App() {
       <SafeAreaView style={styles.splash}>
         <StatusBar style="dark" />
         <Image
-          source={require("./assets/brand/navateja-master-cutout@3x.png")}
+          source={require("./assets/brand/navateja-master-cutout.png")}
           style={{ width: 170, height: 110 }}
           resizeMode="contain"
         />
@@ -62,7 +62,7 @@ export default function App() {
       <View style={styles.accentBar} />
       <View style={styles.header}>
         <Image
-          source={require("./assets/brand/navateja-horizontal-cutout@3x.png")}
+          source={require("./assets/brand/navateja-horizontal-cutout.png")}
           style={styles.headerLogo}
           resizeMode="contain"
         />
