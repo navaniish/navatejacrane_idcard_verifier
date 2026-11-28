@@ -206,6 +206,32 @@ export async function downloadAndShareCardPdf(driverId: string, driverNumber: st
   }
 }
 
+export const APP_VERSION = "1.0.1";
+export const APP_VERSION_CODE = 2;
+
+export interface MobileUpdateInfo {
+  latestVersion: string;
+  versionCode: number;
+  apkUrl: string;
+  releaseNotes: string;
+  forceUpdate: boolean;
+}
+
+export async function checkForAppUpdate(): Promise<MobileUpdateInfo | null> {
+  try {
+    const base = await getApiBaseUrl();
+    const res = await fetch(`${base}/api/mobile/version`);
+    if (!res.ok) return null;
+    const data = (await res.json()) as MobileUpdateInfo;
+    if (data && typeof data.versionCode === "number" && data.versionCode > APP_VERSION_CODE) {
+      return data;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export async function verifyScannedToken(rawOrUrl: string): Promise<PublicVerificationResponse> {
   const base = await getApiBaseUrl();
   const trimmed = rawOrUrl.trim();

@@ -3,6 +3,7 @@ import {
   Alert,
   BackHandler,
   Image,
+  Linking,
   SafeAreaView,
   StyleSheet,
   Text,
@@ -12,7 +13,7 @@ import {
 import { StatusBar } from "expo-status-bar";
 import type { AuthUser } from "@navateja/api-contract";
 import { BRAND_COLORS } from "@navateja/ui";
-import { fetchCurrentUser, logoutAdmin } from "./src/api/client";
+import { checkForAppUpdate, fetchCurrentUser, logoutAdmin } from "./src/api/client";
 import { SkeletonBlock } from "./src/components/SkeletonLoader";
 import { CreateDriverScreen } from "./src/screens/CreateDriverScreen";
 import { DriverDetailScreen } from "./src/screens/DriverDetailScreen";
@@ -36,6 +37,30 @@ export default function App() {
       .then((u) => setUser(u))
       .catch(() => setUser(null))
       .finally(() => setCheckingSession(false));
+
+    checkForAppUpdate().then((update) => {
+      if (!update) return;
+      const buttons = update.forceUpdate
+        ? [
+            {
+              text: "Update Now",
+              onPress: () => Linking.openURL(update.apkUrl),
+            },
+          ]
+        : [
+            { text: "Later", style: "cancel" as const },
+            {
+              text: "Update Now",
+              onPress: () => Linking.openURL(update.apkUrl),
+            },
+          ];
+      Alert.alert(
+        `Update Available (v${update.latestVersion})`,
+        update.releaseNotes || "A newer version of NAVATEJA CRANES Driver ID is available.",
+        buttons,
+        { cancelable: !update.forceUpdate }
+      );
+    });
   }, []);
 
   useEffect(() => {

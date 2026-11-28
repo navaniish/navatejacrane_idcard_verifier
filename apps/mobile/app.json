@@ -2,7 +2,7 @@
   "expo": {
     "name": "NAVATEJA CRANES Driver ID",
     "slug": "navateja-cranes-driver-id",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/brand/navateja-mark-cutout@3x.png",
     "userInterfaceStyle": "light",
@@ -15,14 +15,15 @@
     "android": {
       "package": "com.navatejacranes.driverid",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 1,
+      "versionCode": 2,
       "backgroundColor": "#FFFFFF",
       "adaptiveIcon": {
         "foregroundImage": "./assets/brand/navateja-mark-cutout@3x.png",
         "backgroundColor": "#FFFFFF"
       },
       "permissions": [
-        "android.permission.CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.REQUEST_INSTALL_PACKAGES"
       ],
       "minSdkVersion": 29,
       "compileSdkVersion": 35,
