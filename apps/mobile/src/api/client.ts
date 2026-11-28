@@ -14,7 +14,7 @@ const REFRESH_TOKEN_KEY = "navateja_refresh_token";
 const API_BASE_KEY = "navateja_api_base_url";
 
 const DEFAULT_API_BASE =
-  process.env.EXPO_PUBLIC_API_BASE_URL || "http://10.0.2.2:3000";
+  process.env.EXPO_PUBLIC_API_BASE_URL || "https://navatejacrane-idcard-verifier-4ysm.vercel.app";
 
 export async function getApiBaseUrl(): Promise<string> {
   const saved = await SecureStore.getItemAsync(API_BASE_KEY);

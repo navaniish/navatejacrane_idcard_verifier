@@ -44,7 +44,7 @@
       "expo-secure-store"
     ],
     "extra": {
-      "apiBaseUrl": "http://10.0.2.2:3000"
+      "apiBaseUrl": "https://navatejacrane-idcard-verifier-4ysm.vercel.app"
     }
   }
 }

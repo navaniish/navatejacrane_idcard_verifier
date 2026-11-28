@@ -7,7 +7,7 @@ import { getApiBaseUrl, loginAdmin, setApiBaseUrl } from "../api/client";
 export function LoginScreen({ onLoggedIn }: { onLoggedIn: (user: AuthUser) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [serverUrl, setServerUrl] = useState("http://10.0.2.2:3000");
+  const [serverUrl, setServerUrl] = useState("https://navatejacrane-idcard-verifier-4ysm.vercel.app");
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
