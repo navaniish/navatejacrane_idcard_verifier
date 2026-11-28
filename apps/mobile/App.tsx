@@ -1,9 +1,19 @@
 import React, { useEffect, useState } from "react";
-import { Image, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  Alert,
+  BackHandler,
+  Image,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { StatusBar } from "expo-status-bar";
 import type { AuthUser } from "@navateja/api-contract";
 import { BRAND_COLORS } from "@navateja/ui";
 import { fetchCurrentUser, logoutAdmin } from "./src/api/client";
+import { SkeletonBlock } from "./src/components/SkeletonLoader";
 import { CreateDriverScreen } from "./src/screens/CreateDriverScreen";
 import { DriverDetailScreen } from "./src/screens/DriverDetailScreen";
 import { DriversScreen } from "./src/screens/DriversScreen";
@@ -28,6 +38,28 @@ export default function App() {
       .finally(() => setCheckingSession(false));
   }, []);
 
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (user && route.name !== "drivers") {
+        setRoute({ name: "drivers" });
+        return true;
+      }
+
+      Alert.alert(
+        "Close App",
+        "Exit NAVATEJA CRANES Driver ID?",
+        [
+          { text: "Cancel", style: "cancel" },
+          { text: "Close", style: "destructive", onPress: () => BackHandler.exitApp() },
+        ],
+        { cancelable: true }
+      );
+      return true;
+    });
+
+    return () => sub.remove();
+  }, [user, route.name]);
+
   async function handleLogout() {
     await logoutAdmin();
     setUser(null);
@@ -40,9 +72,11 @@ export default function App() {
         <StatusBar style="dark" />
         <Image
           source={require("./assets/brand/navateja-master-cutout.png")}
-          style={{ width: 170, height: 110 }}
+          style={{ width: 170, height: 110, marginBottom: 18 }}
           resizeMode="contain"
         />
+        <SkeletonBlock width={180} height={10} borderRadius={999} style={{ marginBottom: 8 }} />
+        <SkeletonBlock width={120} height={10} borderRadius={999} />
       </SafeAreaView>
     );
   }

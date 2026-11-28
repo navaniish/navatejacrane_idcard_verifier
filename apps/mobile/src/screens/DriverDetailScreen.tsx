@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   ScrollView,
   StyleSheet,
@@ -20,6 +19,7 @@ import {
   updateDriver,
   uploadDriverPhoto,
 } from "../api/client";
+import { DriverDetailSkeleton } from "../components/SkeletonLoader";
 
 export function DriverDetailScreen({
   driverId,
@@ -133,11 +133,7 @@ export function DriverDetailScreen({
   }
 
   if (loading || !driver) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={BRAND_COLORS.steelBlue} />
-      </View>
-    );
+    return <DriverDetailSkeleton onBack={onBack} />;
   }
 
   const st = STATUS_TOKENS[driver.effectiveStatus];

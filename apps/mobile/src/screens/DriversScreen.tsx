@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
   FlatList,
+  RefreshControl,
   StyleSheet,
   Text,
   TextInput,
@@ -11,6 +11,7 @@ import {
 import type { AuthUser, DriverSummary } from "@navateja/api-contract";
 import { BRAND_COLORS, STATUS_TOKENS } from "@navateja/ui";
 import { listDrivers } from "../api/client";
+import { DriverListSkeleton } from "../components/SkeletonLoader";
 
 export function DriversScreen({
   user,
@@ -90,7 +91,7 @@ export function DriversScreen({
       )}
 
       {loading ? (
-        <ActivityIndicator size="large" color={BRAND_COLORS.steelBlue} style={{ marginTop: 30 }} />
+        <DriverListSkeleton count={6} />
       ) : items.length === 0 ? (
         <View style={styles.emptyBox}>
           <Text style={styles.emptyTitle}>No Matching Drivers</Text>
@@ -100,6 +101,13 @@ export function DriversScreen({
         <FlatList
           data={items}
           keyExtractor={(item) => item.id}
+          refreshControl={
+            <RefreshControl
+              refreshing={loading}
+              onRefresh={load}
+              colors={[BRAND_COLORS.steelBlue]}
+            />
+          }
           contentContainerStyle={{ gap: 10, paddingBottom: 24 }}
           renderItem={({ item }) => {
             const st = STATUS_TOKENS[item.effectiveStatus];
