@@ -560,9 +560,9 @@ async function renderCr80FallbackPng(
         : `<text x="270" y="70" text-anchor="middle" font-family="Noto Sans" font-size="30" font-weight="700" fill="#FFFFFF">${company}</text>`
     }
 
-    <!-- Circular Portrait Photo with Navy + Gold Ring -->
-    <circle cx="270" cy="222" r="106" fill="#FFFFFF" stroke="#022044" stroke-width="3"/>
-    <circle cx="270" cy="222" r="100" fill="#F8FAFC" stroke="#FFD200" stroke-width="7"/>
+    <!-- Circular Portrait Photo with White + Gold Ring -->
+    <circle cx="270" cy="222" r="106" fill="#FFFFFF"/>
+    <circle cx="270" cy="222" r="99" fill="#F8FAFC" stroke="#FFD200" stroke-width="8"/>
     ${
       photoHref
         ? `<image href="${photoHref}" x="174" y="126" width="192" height="192" preserveAspectRatio="xMidYMid slice" clip-path="url(#photoClip)"/>`
@@ -676,63 +676,69 @@ async function renderCr80FallbackPng(
     }
 
     <!-- 1. Work Location -->
-    <rect x="34" y="164" width="184" height="36" rx="18" fill="#FFD200"/>
-    <path d="M54,173 c-3.8,0 -7,3.1 -7,7 c0,5.2 7,12 7,12 s7,-6.8 7,-12 c0,-3.9 -3.2,-7 -7,-7 Z M54,182.5 a2.5,2.5 0 1,1 0,-5 a2.5,2.5 0 0,1 0,5 Z" fill="#0F172A"/>
-    <text x="69" y="188" font-family="Noto Sans" font-size="16" font-weight="700" fill="#0F172A">Work Location</text>
+    <path d="M54,170 c-4.2,0 -7.5,3.3 -7.5,7.5 c0,5.6 7.5,13 7.5,13 s7.5,-7.4 7.5,-13 c0,-4.2 -3.3,-7.5 -7.5,-7.5 Z M54,180.5 a2.7,2.7 0 1,1 0,-5.4 a2.7,2.7 0 0,1 0,5.4 Z" fill="#0F172A"/>
+    <rect x="74" y="164" width="174" height="32" rx="16" fill="#FFD200"/>
+    <text x="161" y="185" text-anchor="middle" font-family="Noto Sans" font-size="15" font-weight="700" fill="#0F172A">Work Location</text>
 
-    <text x="34" y="230" font-family="Noto Sans" font-size="18" font-weight="700" fill="#0F172A">${siteName}</text>
-    <text x="34" y="254" font-family="Noto Sans" font-size="14" font-weight="700" fill="#334155">SUNAPARALLA PALLE (V),</text>
-    <text x="34" y="274" font-family="Noto Sans" font-size="14" font-weight="700" fill="#334155">JAMMALAMADUGU (M)</text>
+    <rect x="34" y="210" width="278" height="78" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+    <text x="48" y="233" font-family="Noto Sans" font-size="14" font-weight="700" fill="#0F172A">${siteName}</text>
+    <text x="48" y="253" font-family="Noto Sans" font-size="12.5" font-weight="700" fill="#334155">SUNAPARALLA PALLE (V),</text>
+    <text x="48" y="271" font-family="Noto Sans" font-size="12.5" font-weight="700" fill="#334155">JAMMALAMADUGU (M)</text>
 
     ${
       factoryHref
-        ? `<image href="${factoryHref}" x="320" y="200" width="186" height="90" preserveAspectRatio="xMidYMid meet"/>`
+        ? `<image href="${factoryHref}" x="318" y="198" width="192" height="94" preserveAspectRatio="xMidYMid meet"/>`
         : ""
     }
 
     <!-- 2. Terms & Conditions -->
-    <rect x="34" y="308" width="472" height="38" rx="8" fill="#FFD200"/>
-    <rect x="392" y="308" width="114" height="38" rx="4" fill="url(#hazardStripes)"/>
-    <rect x="380" y="308" width="18" height="38" fill="#FFD200"/>
-    <rect x="52" y="319" width="13" height="16" rx="2" fill="none" stroke="#0F172A" stroke-width="2"/>
-    <line x1="55" y1="316" x2="62" y2="316" stroke="#0F172A" stroke-width="2.5"/>
-    <text x="76" y="333" font-family="Noto Sans" font-size="15" font-weight="700" fill="#0F172A">TERMS &amp; CONDITIONS</text>
+    <rect x="34" y="308" width="398" height="36" rx="10" fill="#FFD200"/>
+    <rect x="50" y="317" width="14" height="17" rx="2" fill="none" stroke="#0F172A" stroke-width="2"/>
+    <line x1="53" y1="314" x2="61" y2="314" stroke="#0F172A" stroke-width="2.4"/>
+    <text x="74" y="331" font-family="Noto Sans" font-size="15" font-weight="700" fill="#0F172A">TERMS &amp; CONDITIONS</text>
+    <polygon points="446,344 456,308 465,308 455,344" fill="#FFD200"/>
+    <polygon points="464,344 474,308 483,308 473,344" fill="#FFD200"/>
+    <polygon points="482,344 492,308 501,308 491,344" fill="#FFD200"/>
 
-    <rect x="34" y="346" width="472" height="152" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
-    <circle cx="56" cy="374" r="11" fill="#022044"/>
-    <text x="56" y="379" text-anchor="middle" font-family="Noto Sans" font-size="12" font-weight="700" fill="#FFFFFF">1</text>
-    <text x="78" y="372" font-family="Noto Sans" font-size="14" font-weight="700" fill="#1E293B">This ID card is the property of the issuing</text>
-    <text x="78" y="390" font-family="Noto Sans" font-size="14" font-weight="700" fill="#1E293B">vendor/company.</text>
+    <rect x="34" y="352" width="472" height="148" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2"/>
+    <circle cx="56" cy="378" r="11" fill="#022044"/>
+    <text x="56" y="383" text-anchor="middle" font-family="Noto Sans" font-size="12" font-weight="700" fill="#FFD200">1</text>
+    <text x="78" y="376" font-family="Noto Sans" font-size="13.5" font-weight="700" fill="#1E293B">This ID card is the property of the issuing</text>
+    <text x="78" y="394" font-family="Noto Sans" font-size="13.5" font-weight="700" fill="#1E293B">vendor/company.</text>
+    <line x1="48" y1="406" x2="492" y2="406" stroke="#E2E8F0" stroke-width="1"/>
 
-    <circle cx="56" cy="422" r="11" fill="#022044"/>
-    <text x="56" y="427" text-anchor="middle" font-family="Noto Sans" font-size="12" font-weight="700" fill="#FFFFFF">2</text>
-    <text x="78" y="420" font-family="Noto Sans" font-size="14" font-weight="700" fill="#1E293B">The card must be displayed at all times while</text>
-    <text x="78" y="438" font-family="Noto Sans" font-size="14" font-weight="700" fill="#1E293B">on duty.</text>
+    <circle cx="56" cy="426" r="11" fill="#022044"/>
+    <text x="56" y="431" text-anchor="middle" font-family="Noto Sans" font-size="12" font-weight="700" fill="#FFD200">2</text>
+    <text x="78" y="429" font-family="Noto Sans" font-size="13.5" font-weight="700" fill="#1E293B">The card must be displayed at all times while on duty.</text>
+    <line x1="48" y1="448" x2="492" y2="448" stroke="#E2E8F0" stroke-width="1"/>
 
     <circle cx="56" cy="468" r="11" fill="#022044"/>
-    <text x="56" y="473" text-anchor="middle" font-family="Noto Sans" font-size="12" font-weight="700" fill="#FFFFFF">3</text>
-    <text x="78" y="466" font-family="Noto Sans" font-size="14" font-weight="700" fill="#1E293B">This ID card is valid only for authorized work at</text>
-    <text x="78" y="484" font-family="Noto Sans" font-size="14" font-weight="700" fill="#1E293B">the site.</text>
+    <text x="56" y="473" text-anchor="middle" font-family="Noto Sans" font-size="12" font-weight="700" fill="#FFD200">3</text>
+    <text x="78" y="467" font-family="Noto Sans" font-size="13.5" font-weight="700" fill="#1E293B">This ID card is valid only for authorized work at the</text>
+    <text x="78" y="485" font-family="Noto Sans" font-size="13.5" font-weight="700" fill="#1E293B">site.</text>
 
     <!-- 3. Vendor Details -->
-    <rect x="34" y="518" width="472" height="38" rx="8" fill="#FFD200"/>
-    <rect x="392" y="518" width="114" height="38" rx="4" fill="url(#hazardStripes)"/>
-    <rect x="380" y="518" width="18" height="38" fill="#FFD200"/>
-    <circle cx="56" cy="532" r="3.5" fill="#0F172A"/>
-    <path d="M49,544 v-2 a4,4 0 0,1 4,-4 h6 a4,4 0 0,1 4,4 v2 Z" fill="#0F172A"/>
-    <text x="74" y="543" font-family="Noto Sans" font-size="15" font-weight="700" fill="#0F172A">VENDOR DETAILS</text>
+    <rect x="34" y="518" width="372" height="36" rx="10" fill="#022044"/>
+    <rect x="34" y="518" width="44" height="36" rx="10" fill="#FFD200"/>
+    <circle cx="56" cy="531" r="3.5" fill="#0F172A"/>
+    <path d="M49,543 v-2 a4,4 0 0,1 4,-4 h6 a4,4 0 0,1 4,4 v2 Z" fill="#0F172A"/>
+    <text x="90" y="542" font-family="Noto Sans" font-size="15" font-weight="700" fill="#FFFFFF">VENDOR DETAILS</text>
+    <polygon points="418,554 428,518 437,518 427,554" fill="#FFD200"/>
+    <polygon points="436,554 446,518 455,518 445,554" fill="#FFD200"/>
+    <polygon points="454,554 464,518 473,518 463,554" fill="#FFD200"/>
 
-    <rect x="34" y="556" width="472" height="90" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
-    <circle cx="58" cy="578" r="3.5" fill="#334155"/>
-    <path d="M51,590 v-2 a4,4 0 0,1 4,-4 h6 a4,4 0 0,1 4,4 v2 Z" fill="#334155"/>
-    <text x="78" y="587" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">Name</text>
-    <text x="148" y="587" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">:</text>
-    <text x="166" y="587" font-family="Noto Sans" font-size="16" font-weight="700" fill="#0F172A">${vendorContactName}</text>
+    <circle cx="58" cy="576" r="3.5" fill="#334155"/>
+    <path d="M51,588 v-2 a4,4 0 0,1 4,-4 h6 a4,4 0 0,1 4,4 v2 Z" fill="#334155"/>
+    <text x="78" y="585" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">Name</text>
+    <text x="148" y="585" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">:</text>
+    <text x="166" y="585" font-family="Noto Sans" font-size="16" font-weight="700" fill="#0F172A">${vendorContactName}</text>
+    <line x1="48" y1="600" x2="492" y2="600" stroke="#CBD5E1" stroke-width="1"/>
 
     <path d="M64,625 v2 a1.5,1.5 0 0,1 -1.5,1.5 a12,12 0 0,1 -10.5,-10.5 a1.5,1.5 0 0,1 1.5,-1.5 h2 a1.2,1.2 0 0,1 1.2,1 l0.4,1.8 a1.2,1.2 0 0,1 -0.3,1.2 l-0.9,0.9 a9.5,9.5 0 0,0 4,4 l0.9,-0.9 a1.2,1.2 0 0,1 1.2,-0.3 l1.8,0.4 a1.2,1.2 0 0,1 1,1.4 Z" fill="#334155"/>
     <text x="78" y="627" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">Cell</text>
     <text x="148" y="627" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">:</text>
     <text x="166" y="627" font-family="Noto Sans" font-size="16" font-weight="700" fill="#0F172A">${vendorContactPhone}</text>
+    <line x1="48" y1="642" x2="492" y2="642" stroke="#CBD5E1" stroke-width="1"/>
 
     <!-- 4. Bottom QR + Divider + Company Seal + Footer Wave -->
     <path d="M 34,710 L 34,690 L 54,690" fill="none" stroke="#FFD200" stroke-width="4"/>
