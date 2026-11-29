@@ -9,7 +9,14 @@ const nextConfig: NextConfig = {
     "@navateja/ui",
     "@navateja/validation",
   ],
-  serverExternalPackages: ["@electric-sql/pglite", "playwright-core", "sharp", "pg", "firebase-admin"],
+  serverExternalPackages: [
+    "@electric-sql/pglite",
+    "@resvg/resvg-js",
+    "playwright-core",
+    "sharp",
+    "pg",
+    "firebase-admin",
+  ],
   images: {
     unoptimized: true,
   },
