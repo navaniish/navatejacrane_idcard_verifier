@@ -506,94 +506,256 @@ async function renderCr80FallbackPng(
   side: "front" | "back"
 ): Promise<Buffer> {
   const company = escapeXml(input.companyName || DEFAULT_COMPANY_NAME);
-  const tagline = escapeXml(input.companyTagline || "");
   const fullName = escapeXml(input.fullName);
   const category = escapeXml(input.category || DEFAULT_DRIVER_CATEGORY);
-  const driverNo = escapeXml(input.driverNumber);
-  const empNo = escapeXml(input.employeeNumber);
+  const empNo = escapeXml(input.employeeNumber || input.driverNumber);
   const blood = escapeXml(input.bloodGroup);
-  const validUntil = escapeXml(input.validUntilFormatted);
-  const location = escapeXml(input.workLocation || DEFAULT_WORK_LOCATION);
+  const dob = escapeXml(input.dob || "01/05/1993");
   const mobile = escapeXml(input.mobileNumber || "-");
-  const emergName = escapeXml(input.emergencyContactName || "-");
-  const emergPhone = escapeXml(input.emergencyContactPhone || "-");
+  const vendor = escapeXml(input.vendorName || "NAVATEJA CRANES");
+  const siteName = escapeXml(input.siteName || "RAYALSEEMA JSW STEEL");
+  const vendorContactName = escapeXml(
+    input.vendorContactName || input.emergencyContactName || "DAGGUPATI SURESH BABU"
+  );
+  const vendorContactPhone = escapeXml(
+    input.vendorContactPhone || input.emergencyContactPhone || "+91 9492410821"
+  );
+  const initials = escapeXml(
+    input.fullName
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() || "")
+      .join("") || "NC"
+  );
 
-  const logoHref = input.horizontalLogoDataUrl || input.masterLogoDataUrl || "";
+  const logoHref = input.whiteLogoDataUrl || input.masterLogoDataUrl || "";
   const qrHref = input.qrDataUrl || "";
   const photoHref = input.photoDataUrl || "";
+  const craneHref = input.craneCarDataUrl || "";
+  const factoryHref = input.factoryWatermarkDataUrl || "";
   const sealHref = input.companySealDataUrl || "";
 
   let svg: string;
   if (side === "front") {
     svg = `<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="3424" viewBox="0 0 540 856">
-  <rect width="540" height="856" rx="24" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="2"/>
-  <rect x="0" y="0" width="540" height="16" fill="#FFC107"/>
-  <rect x="0" y="16" width="540" height="8" fill="#0B4A6F"/>
-  ${logoHref ? `<image href="${logoHref}" x="130" y="34" width="280" height="72" preserveAspectRatio="xMidYMid meet"/>` : `<text x="270" y="76" text-anchor="middle" font-family="Noto Sans" font-size="26" font-weight="700" fill="#0B4A6F">${company}</text>`}
-  <text x="270" y="120" text-anchor="middle" font-family="Noto Sans" font-size="11" font-weight="700" letter-spacing="1.2" fill="#4B5563">${tagline}</text>
+  <defs>
+    <clipPath id="cardClip"><rect x="0" y="0" width="540" height="856" rx="22"/></clipPath>
+    <clipPath id="photoClip"><circle cx="270" cy="222" r="96"/></clipPath>
+  </defs>
+  <g clip-path="url(#cardClip)">
+    <rect width="540" height="856" fill="#FFFFFF"/>
 
-  <rect x="170" y="138" width="200" height="240" rx="14" fill="#F9FAFB" stroke="#0B4A6F" stroke-width="3"/>
-  ${photoHref ? `<image href="${photoHref}" x="174" y="142" width="192" height="232" preserveAspectRatio="xMidYMid slice"/>` : `<text x="270" y="264" text-anchor="middle" font-family="Noto Sans" font-size="14" fill="#6B7280">PHOTO</text>`}
+    <!-- Top Curved Header Waves -->
+    <path d="M 0,104 Q 90,138 184,148 Q 78,144 0,184 Z" fill="#FFD200"/>
+    <path d="M 0,80 Q 82,118 164,144 Q 80,124 0,96 Z" fill="#FFD200"/>
+    <path d="M 0,96 Q 80,124 164,144 Q 88,136 0,104 Z" fill="#022044"/>
+    <path d="M 540,80 Q 435,124 328,150 Q 440,132 540,106 Z" fill="#FFD200"/>
+    <path d="M 0,0 L 540,0 L 540,80 C 430,126 340,154 260,154 C 175,154 90,124 0,80 Z" fill="#022044"/>
 
-  <text x="270" y="416" text-anchor="middle" font-family="Noto Sans" font-size="23" font-weight="700" fill="#1F2937">${fullName}</text>
-  <rect x="155" y="430" width="230" height="30" rx="15" fill="#FFFBEB" stroke="#FFC107" stroke-width="1.5"/>
-  <text x="270" y="450" text-anchor="middle" font-family="Noto Sans" font-size="13" font-weight="700" fill="#0B4A6F">${category}</text>
+    <!-- Centered White Logo in Navy Header -->
+    ${
+      logoHref
+        ? `<image href="${logoHref}" x="135" y="14" width="270" height="92" preserveAspectRatio="xMidYMid meet"/>`
+        : `<text x="270" y="70" text-anchor="middle" font-family="Noto Sans" font-size="30" font-weight="700" fill="#FFFFFF">${company}</text>`
+    }
 
-  <rect x="36" y="478" width="468" height="214" rx="14" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.5"/>
-  <text x="56" y="510" font-family="Noto Sans" font-size="12" font-weight="700" fill="#6B7280">DRIVER ID</text>
-  <text x="484" y="510" text-anchor="end" font-family="Noto Sans" font-size="14" font-weight="700" fill="#0B4A6F">${driverNo}</text>
-  <line x1="56" y1="524" x2="484" y2="524" stroke="#E5E7EB" stroke-width="1"/>
+    <!-- Circular Portrait Photo with Navy + Gold Ring -->
+    <circle cx="270" cy="222" r="106" fill="#FFFFFF" stroke="#022044" stroke-width="3"/>
+    <circle cx="270" cy="222" r="100" fill="#F8FAFC" stroke="#FFD200" stroke-width="7"/>
+    ${
+      photoHref
+        ? `<image href="${photoHref}" x="174" y="126" width="192" height="192" preserveAspectRatio="xMidYMid slice" clip-path="url(#photoClip)"/>`
+        : `<text x="270" y="236" text-anchor="middle" font-family="Noto Sans" font-size="44" font-weight="700" fill="#022044">${initials}</text>`
+    }
 
-  <text x="56" y="552" font-family="Noto Sans" font-size="12" font-weight="700" fill="#6B7280">EMPLOYEE NO</text>
-  <text x="484" y="552" text-anchor="end" font-family="Noto Sans" font-size="14" font-weight="700" fill="#1F2937">${empNo}</text>
-  <line x1="56" y1="566" x2="484" y2="566" stroke="#E5E7EB" stroke-width="1"/>
+    <!-- 7-Row Data Card -->
+    <rect x="34" y="346" width="472" height="354" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
 
-  <text x="56" y="594" font-family="Noto Sans" font-size="12" font-weight="700" fill="#6B7280">BLOOD GROUP</text>
-  <text x="484" y="594" text-anchor="end" font-family="Noto Sans" font-size="14" font-weight="700" fill="#DC2626">${blood}</text>
-  <line x1="56" y1="608" x2="484" y2="608" stroke="#E5E7EB" stroke-width="1"/>
+    <!-- Row 1: ID No -->
+    <g transform="translate(52, 370)">
+      <rect width="18" height="14" x="0" y="2" rx="2" fill="none" stroke="#0B4A6F" stroke-width="2"/>
+      <circle cx="6" cy="8" r="2" fill="none" stroke="#0B4A6F" stroke-width="1.8"/>
+      <line x1="11" y1="6" x2="15" y2="6" stroke="#0B4A6F" stroke-width="1.8"/>
+      <line x1="11" y1="10" x2="15" y2="10" stroke="#0B4A6F" stroke-width="1.8"/>
+    </g>
+    <text x="80" y="384" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">ID No</text>
+    <text x="176" y="384" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">:</text>
+    <text x="194" y="384" font-family="Noto Sans" font-size="17" font-weight="700" fill="#0F172A">${empNo}</text>
+    <line x1="50" y1="399" x2="490" y2="399" stroke="#F1F5F9" stroke-width="1.2"/>
 
-  <text x="56" y="636" font-family="Noto Sans" font-size="12" font-weight="700" fill="#6B7280">VALID UNTIL</text>
-  <text x="484" y="636" text-anchor="end" font-family="Noto Sans" font-size="14" font-weight="700" fill="#1F2937">${validUntil}</text>
-  <line x1="56" y1="650" x2="484" y2="650" stroke="#E5E7EB" stroke-width="1"/>
+    <!-- Row 2: Name -->
+    <g transform="translate(52, 419)">
+      <circle cx="9" cy="5" r="4" fill="#334155"/>
+      <path d="M2,17 v-2 a4,4 0 0,1 4,-4 h6 a4,4 0 0,1 4,4 v2 Z" fill="#334155"/>
+    </g>
+    <text x="80" y="433" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">Name</text>
+    <text x="176" y="433" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">:</text>
+    <text x="194" y="433" font-family="Noto Sans" font-size="16" font-weight="700" fill="#0F172A">${fullName}</text>
+    <line x1="50" y1="448" x2="490" y2="448" stroke="#F1F5F9" stroke-width="1.2"/>
 
-  <text x="56" y="676" font-family="Noto Sans" font-size="12" font-weight="700" fill="#6B7280">SITE / LOCATION</text>
-  <text x="484" y="676" text-anchor="end" font-family="Noto Sans" font-size="13" font-weight="700" fill="#1F2937">${location}</text>
+    <!-- Row 3: Blood -->
+    <g transform="translate(53, 467)">
+      <path d="M8,1 L13.5,7.5 A6.5,6.5 0 1,1 2.5,7.5 Z" fill="#DC2626"/>
+    </g>
+    <text x="80" y="482" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">Blood</text>
+    <text x="176" y="482" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">:</text>
+    <text x="194" y="482" font-family="Noto Sans" font-size="17" font-weight="700" fill="#DC2626">${blood}</text>
+    <line x1="50" y1="497" x2="490" y2="497" stroke="#F1F5F9" stroke-width="1.2"/>
 
-  ${qrHref ? `<rect x="36" y="708" width="116" height="116" rx="10" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.5"/><image href="${qrHref}" x="42" y="714" width="104" height="104"/>` : ""}
-  <text x="168" y="742" font-family="Noto Sans" font-size="12" font-weight="700" fill="#0B4A6F">SCAN QR TO VERIFY LIVE STATUS</text>
-  <text x="168" y="766" font-family="Noto Sans" font-size="12" fill="#4B5563">Mobile: ${mobile}</text>
-  <text x="168" y="790" font-family="Noto Sans" font-size="11" fill="#6B7280">Authorised EV Car Driver Credential</text>
-  <rect x="0" y="842" width="540" height="14" fill="#0B4A6F"/>
+    <!-- Row 4: DOB -->
+    <g transform="translate(52, 517)">
+      <rect x="1" y="2" width="16" height="14" rx="2" fill="none" stroke="#334155" stroke-width="1.8"/>
+      <line x1="1" y1="7" x2="17" y2="7" stroke="#334155" stroke-width="1.6"/>
+      <line x1="5" y1="0" x2="5" y2="4" stroke="#334155" stroke-width="1.8"/>
+      <line x1="13" y1="0" x2="13" y2="4" stroke="#334155" stroke-width="1.8"/>
+    </g>
+    <text x="80" y="531" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">DOB</text>
+    <text x="176" y="531" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">:</text>
+    <text x="194" y="531" font-family="Noto Sans" font-size="16" font-weight="700" fill="#0F172A">${dob}</text>
+    <line x1="50" y1="546" x2="490" y2="546" stroke="#F1F5F9" stroke-width="1.2"/>
+
+    <!-- Row 5: Phone -->
+    <g transform="translate(52, 566)">
+      <path d="M15,12.5 v2.2 a1.5,1.5 0 0,1 -1.6,1.5 a14,14 0 0,1 -12,-12 a1.5,1.5 0 0,1 1.5,-1.6 h2.2 a1.5,1.5 0 0,1 1.5,1.3 c0.1,0.7 0.3,1.4 0.5,2 a1.5,1.5 0 0,1 -0.3,1.5 l-1,1 a11,11 0 0,0 4.5,4.5 l1,-1 a1.5,1.5 0 0,1 1.5,-0.3 c0.6,0.2 1.3,0.4 2,0.5 a1.5,1.5 0 0,1 1.2,1.4 Z" fill="#334155"/>
+    </g>
+    <text x="80" y="580" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">Phone</text>
+    <text x="176" y="580" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">:</text>
+    <text x="194" y="580" font-family="Noto Sans" font-size="16" font-weight="700" fill="#0F172A">${mobile}</text>
+    <line x1="50" y1="595" x2="490" y2="595" stroke="#F1F5F9" stroke-width="1.2"/>
+
+    <!-- Row 6: Vendor -->
+    <g transform="translate(53, 615)">
+      <rect x="2" y="1" width="12" height="16" rx="2" fill="none" stroke="#334155" stroke-width="1.8"/>
+      <line x1="6" y1="14" x2="10" y2="14" stroke="#334155" stroke-width="1.8"/>
+    </g>
+    <text x="80" y="629" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">Vendor</text>
+    <text x="176" y="629" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">:</text>
+    <text x="194" y="629" font-family="Noto Sans" font-size="16" font-weight="700" fill="#0F172A">${vendor}</text>
+    <line x1="50" y1="644" x2="490" y2="644" stroke="#F1F5F9" stroke-width="1.2"/>
+
+    <!-- Row 7: Category -->
+    <g transform="translate(52, 664)">
+      <rect x="1" y="4" width="16" height="12" rx="2" fill="#334155"/>
+      <path d="M6,4 v-2 a1,1 0 0,1 1,-1 h4 a1,1 0 0,1 1,1 v2" fill="none" stroke="#334155" stroke-width="1.8"/>
+    </g>
+    <text x="80" y="678" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">Category</text>
+    <text x="176" y="678" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">:</text>
+    <text x="194" y="678" font-family="Noto Sans" font-size="16" font-weight="700" fill="#0F172A">${category}</text>
+
+    <!-- Bottom Curved Footer Wave + Crane & Car -->
+    <path d="M 0,726 Q 115,694 235,734 Q 115,716 0,750 Z" fill="#FFD200"/>
+    <path d="M 540,686 Q 420,718 295,744 Q 425,730 540,712 Z" fill="#FFD200"/>
+    <path d="M 0,746 C 145,712 245,754 370,730 C 445,716 495,700 540,712 L 540,856 L 0,856 Z" fill="#022044"/>
+    ${
+      craneHref
+        ? `<image href="${craneHref}" x="70" y="746" width="400" height="96" preserveAspectRatio="xMidYMid meet"/>`
+        : ""
+    }
+  </g>
 </svg>`;
   } else {
     svg = `<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="3424" viewBox="0 0 540 856">
-  <rect width="540" height="856" rx="24" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="2"/>
-  <rect x="0" y="0" width="540" height="16" fill="#FFC107"/>
-  <rect x="0" y="16" width="540" height="8" fill="#0B4A6F"/>
-  ${logoHref ? `<image href="${logoHref}" x="145" y="34" width="250" height="62" preserveAspectRatio="xMidYMid meet"/>` : `<text x="270" y="74" text-anchor="middle" font-family="Noto Sans" font-size="24" font-weight="700" fill="#0B4A6F">${company}</text>`}
+  <defs>
+    <clipPath id="backClip"><rect x="0" y="0" width="540" height="856" rx="22"/></clipPath>
+    <pattern id="hazardStripes" width="14" height="14" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+      <rect width="7" height="14" fill="#022044"/>
+      <rect x="7" width="7" height="14" fill="#FFD200"/>
+    </pattern>
+  </defs>
+  <g clip-path="url(#backClip)">
+    <rect width="540" height="856" fill="#FFFFFF"/>
 
-  <rect x="150" y="114" width="240" height="240" rx="16" fill="#FFFFFF" stroke="#0B4A6F" stroke-width="2"/>
-  ${qrHref ? `<image href="${qrHref}" x="162" y="126" width="216" height="216"/>` : ""}
-  <text x="270" y="376" text-anchor="middle" font-family="Noto Sans" font-size="13" font-weight="700" fill="#0B4A6F">SCAN QR FOR INSTANT VERIFICATION</text>
+    <!-- Top Curved Header Waves -->
+    <path d="M 0,84 C 160,152 380,148 540,76 L 540,104 C 380,162 160,168 0,116 Z" fill="#FFD200"/>
+    <path d="M 0,0 L 540,0 L 540,76 C 380,148 160,152 0,84 Z" fill="#022044"/>
+    ${
+      logoHref
+        ? `<image href="${logoHref}" x="150" y="14" width="240" height="82" preserveAspectRatio="xMidYMid meet"/>`
+        : `<text x="270" y="64" text-anchor="middle" font-family="Noto Sans" font-size="28" font-weight="700" fill="#FFFFFF">${company}</text>`
+    }
 
-  <rect x="36" y="400" width="468" height="118" rx="12" fill="#FFFBEB" stroke="#FFC107" stroke-width="1.5"/>
-  <text x="56" y="428" font-family="Noto Sans" font-size="12" font-weight="700" fill="#92400E">EMERGENCY CONTACT</text>
-  <text x="56" y="456" font-family="Noto Sans" font-size="15" font-weight="700" fill="#1F2937">${emergName}</text>
-  <text x="56" y="482" font-family="Noto Sans" font-size="15" font-weight="700" fill="#0B4A6F">${emergPhone}</text>
-  <text x="56" y="504" font-family="Noto Sans" font-size="11" fill="#4B5563">Driver ID: ${driverNo} | Blood Group: ${blood}</text>
+    <!-- 1. Work Location -->
+    <rect x="34" y="164" width="184" height="36" rx="18" fill="#FFD200"/>
+    <path d="M54,173 c-3.8,0 -7,3.1 -7,7 c0,5.2 7,12 7,12 s7,-6.8 7,-12 c0,-3.9 -3.2,-7 -7,-7 Z M54,182.5 a2.5,2.5 0 1,1 0,-5 a2.5,2.5 0 0,1 0,5 Z" fill="#0F172A"/>
+    <text x="69" y="188" font-family="Noto Sans" font-size="16" font-weight="700" fill="#0F172A">Work Location</text>
 
-  <rect x="36" y="534" width="468" height="176" rx="12" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.5"/>
-  <text x="56" y="562" font-family="Noto Sans" font-size="12" font-weight="700" fill="#0B4A6F">TERMS &amp; CONDITIONS</text>
-  <text x="56" y="588" font-family="Noto Sans" font-size="11" fill="#374151">1. This credential remains the property of ${company}.</text>
-  <text x="56" y="612" font-family="Noto Sans" font-size="11" fill="#374151">2. Non-transferable. Must be carried on duty at all times.</text>
-  <text x="56" y="636" font-family="Noto Sans" font-size="11" fill="#374151">3. Revoked or expired cards are invalid immediately.</text>
-  <text x="56" y="660" font-family="Noto Sans" font-size="11" fill="#374151">4. If found, please return to ${company}.</text>
-  <text x="56" y="688" font-family="Noto Sans" font-size="10" fill="#6B7280">SUNAPARALLA PALLE (V), JAMMALAMADUGU (M), KADAPA, AP</text>
+    <text x="34" y="230" font-family="Noto Sans" font-size="18" font-weight="700" fill="#0F172A">${siteName}</text>
+    <text x="34" y="254" font-family="Noto Sans" font-size="14" font-weight="700" fill="#334155">SUNAPARALLA PALLE (V),</text>
+    <text x="34" y="274" font-family="Noto Sans" font-size="14" font-weight="700" fill="#334155">JAMMALAMADUGU (M)</text>
 
-  ${sealHref ? `<image href="${sealHref}" x="370" y="724" width="90" height="90" preserveAspectRatio="xMidYMid meet"/>` : ""}
-  <line x1="48" y1="792" x2="230" y2="792" stroke="#9CA3AF" stroke-width="1.5"/>
-  <text x="139" y="812" text-anchor="middle" font-family="Noto Sans" font-size="11" font-weight="700" fill="#374151">AUTHORISED SIGNATORY</text>
-  <rect x="0" y="842" width="540" height="14" fill="#0B4A6F"/>
+    ${
+      factoryHref
+        ? `<image href="${factoryHref}" x="320" y="200" width="186" height="90" preserveAspectRatio="xMidYMid meet"/>`
+        : ""
+    }
+
+    <!-- 2. Terms & Conditions -->
+    <rect x="34" y="308" width="472" height="38" rx="8" fill="#FFD200"/>
+    <rect x="392" y="308" width="114" height="38" rx="4" fill="url(#hazardStripes)"/>
+    <rect x="380" y="308" width="18" height="38" fill="#FFD200"/>
+    <rect x="52" y="319" width="13" height="16" rx="2" fill="none" stroke="#0F172A" stroke-width="2"/>
+    <line x1="55" y1="316" x2="62" y2="316" stroke="#0F172A" stroke-width="2.5"/>
+    <text x="76" y="333" font-family="Noto Sans" font-size="15" font-weight="700" fill="#0F172A">TERMS &amp; CONDITIONS</text>
+
+    <rect x="34" y="346" width="472" height="152" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    <circle cx="56" cy="374" r="11" fill="#022044"/>
+    <text x="56" y="379" text-anchor="middle" font-family="Noto Sans" font-size="12" font-weight="700" fill="#FFFFFF">1</text>
+    <text x="78" y="372" font-family="Noto Sans" font-size="14" font-weight="700" fill="#1E293B">This ID card is the property of the issuing</text>
+    <text x="78" y="390" font-family="Noto Sans" font-size="14" font-weight="700" fill="#1E293B">vendor/company.</text>
+
+    <circle cx="56" cy="422" r="11" fill="#022044"/>
+    <text x="56" y="427" text-anchor="middle" font-family="Noto Sans" font-size="12" font-weight="700" fill="#FFFFFF">2</text>
+    <text x="78" y="420" font-family="Noto Sans" font-size="14" font-weight="700" fill="#1E293B">The card must be displayed at all times while</text>
+    <text x="78" y="438" font-family="Noto Sans" font-size="14" font-weight="700" fill="#1E293B">on duty.</text>
+
+    <circle cx="56" cy="468" r="11" fill="#022044"/>
+    <text x="56" y="473" text-anchor="middle" font-family="Noto Sans" font-size="12" font-weight="700" fill="#FFFFFF">3</text>
+    <text x="78" y="466" font-family="Noto Sans" font-size="14" font-weight="700" fill="#1E293B">This ID card is valid only for authorized work at</text>
+    <text x="78" y="484" font-family="Noto Sans" font-size="14" font-weight="700" fill="#1E293B">the site.</text>
+
+    <!-- 3. Vendor Details -->
+    <rect x="34" y="518" width="472" height="38" rx="8" fill="#FFD200"/>
+    <rect x="392" y="518" width="114" height="38" rx="4" fill="url(#hazardStripes)"/>
+    <rect x="380" y="518" width="18" height="38" fill="#FFD200"/>
+    <circle cx="56" cy="532" r="3.5" fill="#0F172A"/>
+    <path d="M49,544 v-2 a4,4 0 0,1 4,-4 h6 a4,4 0 0,1 4,4 v2 Z" fill="#0F172A"/>
+    <text x="74" y="543" font-family="Noto Sans" font-size="15" font-weight="700" fill="#0F172A">VENDOR DETAILS</text>
+
+    <rect x="34" y="556" width="472" height="90" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.2"/>
+    <circle cx="58" cy="578" r="3.5" fill="#334155"/>
+    <path d="M51,590 v-2 a4,4 0 0,1 4,-4 h6 a4,4 0 0,1 4,4 v2 Z" fill="#334155"/>
+    <text x="78" y="587" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">Name</text>
+    <text x="148" y="587" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">:</text>
+    <text x="166" y="587" font-family="Noto Sans" font-size="16" font-weight="700" fill="#0F172A">${vendorContactName}</text>
+
+    <path d="M64,625 v2 a1.5,1.5 0 0,1 -1.5,1.5 a12,12 0 0,1 -10.5,-10.5 a1.5,1.5 0 0,1 1.5,-1.5 h2 a1.2,1.2 0 0,1 1.2,1 l0.4,1.8 a1.2,1.2 0 0,1 -0.3,1.2 l-0.9,0.9 a9.5,9.5 0 0,0 4,4 l0.9,-0.9 a1.2,1.2 0 0,1 1.2,-0.3 l1.8,0.4 a1.2,1.2 0 0,1 1,1.4 Z" fill="#334155"/>
+    <text x="78" y="627" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">Cell</text>
+    <text x="148" y="627" font-family="Noto Sans" font-size="16" font-weight="700" fill="#1E293B">:</text>
+    <text x="166" y="627" font-family="Noto Sans" font-size="16" font-weight="700" fill="#0F172A">${vendorContactPhone}</text>
+
+    <!-- 4. Bottom QR + Divider + Company Seal + Footer Wave -->
+    <path d="M 34,710 L 34,690 L 54,690" fill="none" stroke="#FFD200" stroke-width="4"/>
+    <path d="M 136,690 L 156,690 L 156,710" fill="none" stroke="#FFD200" stroke-width="4"/>
+    <path d="M 34,792 L 34,812 L 54,812" fill="none" stroke="#FFD200" stroke-width="4"/>
+    <path d="M 136,812 L 156,812 L 156,792" fill="none" stroke="#FFD200" stroke-width="4"/>
+    ${qrHref ? `<image href="${qrHref}" x="42" y="698" width="106" height="106"/>` : ""}
+
+    <text x="172" y="732" font-family="Noto Sans" font-size="16" font-weight="700" fill="#0F172A">Scan QR for</text>
+    <text x="172" y="754" font-family="Noto Sans" font-size="16" font-weight="700" fill="#0F172A">ID</text>
+    <text x="172" y="776" font-family="Noto Sans" font-size="16" font-weight="700" fill="#0F172A">Verification</text>
+
+    <line x1="336" y1="686" x2="336" y2="816" stroke="#CBD5E1" stroke-width="1.5"/>
+    ${
+      sealHref
+        ? `<image href="${sealHref}" x="366" y="688" width="132" height="132" preserveAspectRatio="xMidYMid meet"/>`
+        : ""
+    }
+
+    <!-- Bottom Curved Footer Wave -->
+    <path d="M 0,816 C 170,842 350,828 540,776 L 540,800 C 350,842 170,852 0,832 Z" fill="#FFD200"/>
+    <path d="M 0,828 C 170,848 350,838 540,792 L 540,856 L 0,856 Z" fill="#022044"/>
+  </g>
 </svg>`;
   }
 
