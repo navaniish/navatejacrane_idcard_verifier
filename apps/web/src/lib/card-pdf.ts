@@ -374,6 +374,34 @@ async function renderPdfWithPdfLib(params: {
   return Buffer.from(saved);
 }
 
+async function renderPdfFromCardPngs(params: {
+  input: Cr80CardRenderInput;
+}): Promise<Buffer> {
+  const bleedMm = params.input.includeBleed ? 3 : 0;
+  const pageW = (CR80_PORTRAIT_MM.width + bleedMm * 2) * MM_TO_PT;
+  const pageH = (CR80_PORTRAIT_MM.height + bleedMm * 2) * MM_TO_PT;
+  const cardW = CR80_PORTRAIT_MM.width * MM_TO_PT;
+  const cardH = CR80_PORTRAIT_MM.height * MM_TO_PT;
+  const offset = bleedMm * MM_TO_PT;
+
+  const [frontPngBytes, backPngBytes] = await Promise.all([
+    renderCr80FallbackPng(params.input, "front"),
+    renderCr80FallbackPng(params.input, "back"),
+  ]);
+
+  const doc = await PDFDocument.create();
+  const frontImg = await doc.embedPng(frontPngBytes);
+  const backImg = await doc.embedPng(backPngBytes);
+
+  const frontPage = doc.addPage([pageW, pageH]);
+  frontPage.drawImage(frontImg, { x: offset, y: offset, width: cardW, height: cardH });
+
+  const backPage = doc.addPage([pageW, pageH]);
+  backPage.drawImage(backImg, { x: offset, y: offset, width: cardW, height: cardH });
+
+  return Buffer.from(await doc.save());
+}
+
 export async function generateDriverCr80Pdf(params: {
   driverId: string;
   includeBleed?: boolean;
@@ -433,13 +461,15 @@ export async function generateDriverCr80Pdf(params: {
   const chromePdf = await renderPdfWithPlaywright(html);
   const pdfBuffer =
     chromePdf ||
-    (await renderPdfWithPdfLib({
-      input: renderInput,
-      masterBuffer: cutouts.masterBuffer,
-      horizontalBuffer: cutouts.horizontalBuffer,
-      qrBuffer: qr.pngBuffer,
-      photoBuffer,
-    }));
+    (await renderPdfFromCardPngs({ input: renderInput }).catch(() =>
+      renderPdfWithPdfLib({
+        input: renderInput,
+        masterBuffer: cutouts.masterBuffer,
+        horizontalBuffer: cutouts.horizontalBuffer,
+        qrBuffer: qr.pngBuffer,
+        photoBuffer,
+      })
+    ));
 
   const safeSlug = found.detail.driverNumber.replace(/[^A-Za-z0-9_-]/g, "_");
   return {
