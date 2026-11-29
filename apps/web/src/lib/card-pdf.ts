@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import QRCode from "qrcode";
+import sharp from "sharp";
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
 import { chromium } from "playwright-core";
 import {
@@ -449,6 +450,114 @@ export async function generateDriverCr80Pdf(params: {
   };
 }
 
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+async function renderCr80FallbackPng(
+  input: Cr80CardRenderInput,
+  side: "front" | "back"
+): Promise<Buffer> {
+  const company = escapeXml(input.companyName || DEFAULT_COMPANY_NAME);
+  const tagline = escapeXml(input.companyTagline || "");
+  const fullName = escapeXml(input.fullName);
+  const category = escapeXml(input.category || DEFAULT_DRIVER_CATEGORY);
+  const driverNo = escapeXml(input.driverNumber);
+  const empNo = escapeXml(input.employeeNumber);
+  const blood = escapeXml(input.bloodGroup);
+  const validUntil = escapeXml(input.validUntilFormatted);
+  const location = escapeXml(input.workLocation || DEFAULT_WORK_LOCATION);
+  const mobile = escapeXml(input.mobileNumber || "-");
+  const emergName = escapeXml(input.emergencyContactName || "-");
+  const emergPhone = escapeXml(input.emergencyContactPhone || "-");
+
+  const logoHref = input.horizontalLogoDataUrl || input.masterLogoDataUrl || "";
+  const qrHref = input.qrDataUrl || "";
+  const photoHref = input.photoDataUrl || "";
+  const sealHref = input.companySealDataUrl || "";
+
+  let svg: string;
+  if (side === "front") {
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1712" viewBox="0 0 540 856">
+  <rect width="540" height="856" rx="24" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="2"/>
+  <rect x="0" y="0" width="540" height="16" fill="#FFC107"/>
+  <rect x="0" y="16" width="540" height="8" fill="#0B4A6F"/>
+  ${logoHref ? `<image href="${logoHref}" x="130" y="34" width="280" height="72" preserveAspectRatio="xMidYMid meet"/>` : `<text x="270" y="76" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#0B4A6F">${company}</text>`}
+  <text x="270" y="120" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" letter-spacing="1.5" fill="#4B5563">${tagline}</text>
+
+  <rect x="170" y="138" width="200" height="240" rx="14" fill="#F9FAFB" stroke="#0B4A6F" stroke-width="3"/>
+  ${photoHref ? `<image href="${photoHref}" x="174" y="142" width="192" height="232" preserveAspectRatio="xMidYMid slice"/>` : `<text x="270" y="264" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#6B7280">PHOTO</text>`}
+
+  <text x="270" y="416" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#1F2937">${fullName}</text>
+  <rect x="155" y="430" width="230" height="30" rx="15" fill="#FFFBEB" stroke="#FFC107" stroke-width="1.5"/>
+  <text x="270" y="450" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#0B4A6F">${category}</text>
+
+  <rect x="36" y="478" width="468" height="214" rx="14" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.5"/>
+  <text x="56" y="510" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#6B7280">DRIVER ID</text>
+  <text x="484" y="510" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#0B4A6F">${driverNo}</text>
+  <line x1="56" y1="524" x2="484" y2="524" stroke="#E5E7EB" stroke-width="1"/>
+
+  <text x="56" y="552" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#6B7280">EMPLOYEE NO</text>
+  <text x="484" y="552" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#1F2937">${empNo}</text>
+  <line x1="56" y1="566" x2="484" y2="566" stroke="#E5E7EB" stroke-width="1"/>
+
+  <text x="56" y="594" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#6B7280">BLOOD GROUP</text>
+  <text x="484" y="594" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#DC2626">${blood}</text>
+  <line x1="56" y1="608" x2="484" y2="608" stroke="#E5E7EB" stroke-width="1"/>
+
+  <text x="56" y="636" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#6B7280">VALID UNTIL</text>
+  <text x="484" y="636" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="700" fill="#1F2937">${validUntil}</text>
+  <line x1="56" y1="650" x2="484" y2="650" stroke="#E5E7EB" stroke-width="1"/>
+
+  <text x="56" y="676" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#6B7280">SITE / LOCATION</text>
+  <text x="484" y="676" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#1F2937">${location}</text>
+
+  ${qrHref ? `<rect x="36" y="708" width="116" height="116" rx="10" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.5"/><image href="${qrHref}" x="42" y="714" width="104" height="104"/>` : ""}
+  <text x="168" y="742" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#0B4A6F">SCAN QR TO VERIFY LIVE STATUS</text>
+  <text x="168" y="766" font-family="Arial, Helvetica, sans-serif" font-size="12" fill="#4B5563">Mobile: ${mobile}</text>
+  <text x="168" y="790" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#6B7280">Authorised EV Car Driver Credential</text>
+  <rect x="0" y="842" width="540" height="14" fill="#0B4A6F"/>
+</svg>`;
+  } else {
+    svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1712" viewBox="0 0 540 856">
+  <rect width="540" height="856" rx="24" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="2"/>
+  <rect x="0" y="0" width="540" height="16" fill="#FFC107"/>
+  <rect x="0" y="16" width="540" height="8" fill="#0B4A6F"/>
+  ${logoHref ? `<image href="${logoHref}" x="145" y="34" width="250" height="62" preserveAspectRatio="xMidYMid meet"/>` : `<text x="270" y="74" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#0B4A6F">${company}</text>`}
+
+  <rect x="150" y="114" width="240" height="240" rx="16" fill="#FFFFFF" stroke="#0B4A6F" stroke-width="2"/>
+  ${qrHref ? `<image href="${qrHref}" x="162" y="126" width="216" height="216"/>` : ""}
+  <text x="270" y="376" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="13" font-weight="700" fill="#0B4A6F">SCAN QR FOR INSTANT VERIFICATION</text>
+
+  <rect x="36" y="400" width="468" height="118" rx="12" fill="#FFFBEB" stroke="#FFC107" stroke-width="1.5"/>
+  <text x="56" y="428" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#92400E">EMERGENCY CONTACT</text>
+  <text x="56" y="456" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#1F2937">${emergName}</text>
+  <text x="56" y="482" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700" fill="#0B4A6F">${emergPhone}</text>
+  <text x="56" y="504" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#4B5563">Driver ID: ${driverNo} | Blood Group: ${blood}</text>
+
+  <rect x="36" y="534" width="468" height="176" rx="12" fill="#F9FAFB" stroke="#E5E7EB" stroke-width="1.5"/>
+  <text x="56" y="562" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" fill="#0B4A6F">TERMS &amp; CONDITIONS</text>
+  <text x="56" y="588" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#374151">1. This credential remains the property of ${company}.</text>
+  <text x="56" y="612" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#374151">2. Non-transferable. Must be carried on duty at all times.</text>
+  <text x="56" y="636" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#374151">3. Revoked or expired cards are invalid immediately.</text>
+  <text x="56" y="660" font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#374151">4. If found, please return to ${company}.</text>
+  <text x="56" y="688" font-family="Arial, Helvetica, sans-serif" font-size="10" fill="#6B7280">SUNAPARALLA PALLE (V), JAMMALAMADUGU (M), KADAPA, AP</text>
+
+  ${sealHref ? `<image href="${sealHref}" x="370" y="724" width="90" height="90" preserveAspectRatio="xMidYMid meet"/>` : ""}
+  <line x1="48" y1="792" x2="230" y2="792" stroke="#9CA3AF" stroke-width="1.5"/>
+  <text x="139" y="812" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" fill="#374151">AUTHORISED SIGNATORY</text>
+  <rect x="0" y="842" width="540" height="14" fill="#0B4A6F"/>
+</svg>`;
+  }
+
+  return sharp(Buffer.from(svg)).png().toBuffer();
+}
+
 export async function generateDriverCr80Png(params: {
   driverId: string;
   side: "front" | "back";
@@ -502,8 +611,14 @@ export async function generateDriverCr80Png(params: {
   };
 
   const html = renderCr80CardDocumentHtml(renderInput);
+  const safeSlug = found.detail.driverNumber.replace(/[^A-Za-z0-9_-]/g, "_");
+  const filename = `navateja-driver-${safeSlug}-cr80-${params.side}.png`;
+
   const exe = findChromeExecutable();
-  if (!exe) return null;
+  if (!exe) {
+    const pngBuffer = await renderCr80FallbackPng(renderInput, params.side);
+    return { pngBuffer, filename };
+  }
 
   let browser;
   try {
@@ -519,13 +634,18 @@ export async function generateDriverCr80Png(params: {
     await page.setContent(html, { waitUntil: "networkidle" });
     const cards = await page.$$(".cr80-card");
     const target = params.side === "back" ? cards[1] : cards[0];
-    if (!target) return null;
+    if (!target) {
+      const pngBuffer = await renderCr80FallbackPng(renderInput, params.side);
+      return { pngBuffer, filename };
+    }
     const pngBytes = await target.screenshot({ type: "png" });
-    const safeSlug = found.detail.driverNumber.replace(/[^A-Za-z0-9_-]/g, "_");
     return {
       pngBuffer: Buffer.from(pngBytes),
-      filename: `navateja-driver-${safeSlug}-cr80-${params.side}.png`,
+      filename,
     };
+  } catch {
+    const pngBuffer = await renderCr80FallbackPng(renderInput, params.side);
+    return { pngBuffer, filename };
   } finally {
     await browser?.close().catch(() => {});
   }
