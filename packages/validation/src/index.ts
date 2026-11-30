@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const USER_ROLES = ["ADMIN"] as const;
+export const USER_ROLES = ["ADMIN", "OPERATOR", "VIEWER"] as const;
 export type UserRole = (typeof USER_ROLES)[number];
 
 export const DRIVER_STATUSES = ["ACTIVE", "EXPIRED", "DEACTIVATED", "REVOKED"] as const;

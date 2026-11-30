@@ -28,7 +28,7 @@ export default async function DriversListPage({
 
   const result = await listDrivers(query);
   const totalPages = Math.max(1, Math.ceil(result.total / query.pageSize));
-  const canEdit = user.role === "ADMIN";
+  const canEdit = user.role === "ADMIN" || user.role === "OPERATOR";
 
   return (
     <AppShell user={user}>

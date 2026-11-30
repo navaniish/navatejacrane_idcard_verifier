@@ -2,10 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import type { UserRole } from "@navateja/validation";
+import { USER_ROLES, type UserRole } from "@navateja/validation";
 import { UserPlus } from "lucide-react";
 
-interface AdminUserRow {
+export interface AdminUserRow {
   id: string;
   email: string;
   fullName: string;
@@ -13,6 +13,12 @@ interface AdminUserRow {
   isActive: boolean;
   lastLoginAt: string | null;
 }
+
+const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
+  ADMIN: "Full access (drivers, cards, settings, audit logs & user roles)",
+  OPERATOR: "Driver & card operations (create/edit drivers, upload photos, export cards)",
+  VIEWER: "Read-only access (view drivers & verify QR codes)",
+};
 
 export function AdminUsersClient({
   initialUsers,
@@ -26,8 +32,10 @@ export function AdminUsersClient({
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<UserRole>("OPERATOR");
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   async function handleCreate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -41,17 +49,18 @@ export function AdminUsersClient({
       const res = await fetch("/api/admin-users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, fullName, password, role: "ADMIN" }),
+        body: JSON.stringify({ email, fullName, password, role }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setFeedback({ kind: "error", text: data?.error?.message || "Failed to create admin user." });
+        setFeedback({ kind: "error", text: data?.error?.message || "Failed to grant email access." });
       } else {
         setUsers((prev) => [...prev, data.user]);
         setEmail("");
         setFullName("");
         setPassword("");
-        setFeedback({ kind: "success", text: `Created ${data.user.email} (${data.user.role}).` });
+        setRole("OPERATOR");
+        setFeedback({ kind: "success", text: `Granted ${data.user.role} access to ${data.user.email}.` });
         router.refresh();
       }
     } catch {
@@ -61,20 +70,31 @@ export function AdminUsersClient({
     }
   }
 
-  async function toggleActive(u: AdminUserRow) {
+  async function updateUser(u: AdminUserRow, patch: { role?: UserRole; isActive?: boolean }) {
     setFeedback(null);
-    const res = await fetch(`/api/admin-users/${u.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isActive: !u.isActive }),
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setFeedback({ kind: "error", text: data?.error?.message || "Update failed." });
-      return;
+    setUpdatingId(u.id);
+    try {
+      const res = await fetch(`/api/admin-users/${u.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFeedback({ kind: "error", text: data?.error?.message || "Update failed." });
+        return;
+      }
+      setUsers((prev) => prev.map((item) => (item.id === u.id ? data.user : item)));
+      setFeedback({
+        kind: "success",
+        text: `Updated ${u.email} (${data.user.role}, ${data.user.isActive ? "Active" : "Disabled"}).`,
+      });
+      router.refresh();
+    } catch {
+      setFeedback({ kind: "error", text: "Network error while updating user." });
+    } finally {
+      setUpdatingId(null);
     }
-    setUsers((prev) => prev.map((item) => (item.id === u.id ? data.user : item)));
-    setFeedback({ kind: "success", text: `Updated ${u.email}.` });
   }
 
   return (
@@ -96,7 +116,12 @@ export function AdminUsersClient({
       )}
 
       <form className="card" onSubmit={handleCreate} noValidate>
-        <h2 style={{ margin: "0 0 1rem 0", fontSize: "1.12rem" }}>Add Administrator / Viewer</h2>
+        <h2 style={{ margin: "0 0 0.35rem 0", fontSize: "1.12rem" }}>
+          Grant Role-Based Access to Another Email
+        </h2>
+        <p style={{ margin: "0 0 1rem 0", fontSize: "0.85rem", color: "#4B5563" }}>
+          Add a team email and assign its access role. The account will be provisioned for portal &amp; mobile login.
+        </p>
         <div className="form-grid-2">
           <div className="field">
             <label htmlFor="admin-fullName">Full Name</label>
@@ -110,7 +135,7 @@ export function AdminUsersClient({
             />
           </div>
           <div className="field">
-            <label htmlFor="admin-email">Work Email</label>
+            <label htmlFor="admin-email">Email Address</label>
             <input
               id="admin-email"
               type="email"
@@ -135,26 +160,31 @@ export function AdminUsersClient({
             />
           </div>
           <div className="field">
-            <label htmlFor="admin-role">Role</label>
-            <input
+            <label htmlFor="admin-role">Access Role</label>
+            <select
               id="admin-role"
-              type="text"
               className="input"
-              value="ADMIN"
-              readOnly
-              aria-readonly="true"
-            />
+              value={role}
+              onChange={(e) => setRole(e.target.value as UserRole)}
+            >
+              {USER_ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+            <span className="field-hint">{ROLE_DESCRIPTIONS[role]}</span>
           </div>
         </div>
         <button type="submit" disabled={busy} className="btn btn-primary">
           <UserPlus size={16} aria-hidden="true" />
-          <span>{busy ? "Creating..." : "Create Admin User"}</span>
+          <span>{busy ? "Granting Access..." : "Add Email Access"}</span>
         </button>
       </form>
 
       <div tabIndex={0} role="region" aria-labelledby="users-caption" className="table-wrapper">
         <table className="data-table responsive-cards-table">
-          <caption id="users-caption">Authorised Portal Accounts</caption>
+          <caption id="users-caption">Authorised Emails &amp; Roles</caption>
           <thead>
             <tr>
               <th scope="col">Name</th>
@@ -166,45 +196,67 @@ export function AdminUsersClient({
             </tr>
           </thead>
           <tbody>
-            {users.map((u) => (
-              <tr key={u.id}>
-                <th scope="row">{u.fullName}</th>
-                <td data-label="Email">{u.email}</td>
-                <td data-label="Role">
-                  <span
-                    style={{
-                      display: "inline-block",
-                      background: "#EFF6FF",
-                      color: "#0B4A6F",
-                      border: "1px solid #BFDBFE",
-                      borderRadius: "9999px",
-                      padding: "0.15rem 0.65rem",
-                      fontSize: "0.78rem",
-                      fontWeight: 700,
-                    }}
-                  >
-                    ADMIN
-                  </span>
-                </td>
-                <td data-label="Status">{u.isActive ? "Active" : "Disabled"}</td>
-                <td data-label="Last Login" suppressHydrationWarning>
-                  {u.lastLoginAt
-                    ? new Date(u.lastLoginAt).toLocaleString("en-GB", { timeZone: "Asia/Kolkata" })
-                    : "Never"}
-                </td>
-                <td data-label="Action">
-                  {u.id !== currentUserId && (
-                    <button
-                      type="button"
-                      className={u.isActive ? "btn btn-danger btn-sm" : "btn btn-secondary btn-sm"}
-                      onClick={() => toggleActive(u)}
-                    >
-                      {u.isActive ? "Disable" : "Enable"}
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
+            {users.map((u) => {
+              const isSelf = u.id === currentUserId;
+              const isRowBusy = updatingId === u.id;
+              return (
+                <tr key={u.id}>
+                  <th scope="row">{u.fullName}</th>
+                  <td data-label="Email">{u.email}</td>
+                  <td data-label="Role">
+                    {isSelf ? (
+                      <span
+                        style={{
+                          display: "inline-block",
+                          background: "#EFF6FF",
+                          color: "#0B4A6F",
+                          border: "1px solid #BFDBFE",
+                          borderRadius: "9999px",
+                          padding: "0.15rem 0.65rem",
+                          fontSize: "0.78rem",
+                          fontWeight: 700,
+                        }}
+                      >
+                        {u.role} (You)
+                      </span>
+                    ) : (
+                      <select
+                        aria-label={`Role for ${u.email}`}
+                        className="input"
+                        style={{ minWidth: "120px", padding: "0.25rem 0.5rem", fontSize: "0.82rem" }}
+                        value={u.role}
+                        disabled={isRowBusy}
+                        onChange={(e) => updateUser(u, { role: e.target.value as UserRole })}
+                      >
+                        {USER_ROLES.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </td>
+                  <td data-label="Status">{u.isActive ? "Active" : "Disabled"}</td>
+                  <td data-label="Last Login" suppressHydrationWarning>
+                    {u.lastLoginAt
+                      ? new Date(u.lastLoginAt).toLocaleString("en-GB", { timeZone: "Asia/Kolkata" })
+                      : "Never"}
+                  </td>
+                  <td data-label="Action">
+                    {!isSelf && (
+                      <button
+                        type="button"
+                        disabled={isRowBusy}
+                        className={u.isActive ? "btn btn-danger btn-sm" : "btn btn-secondary btn-sm"}
+                        onClick={() => updateUser(u, { isActive: !u.isActive })}
+                      >
+                        {u.isActive ? "Disable" : "Enable"}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

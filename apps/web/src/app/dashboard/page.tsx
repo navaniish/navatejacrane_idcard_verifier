@@ -15,7 +15,7 @@ export default async function DashboardPage({
   const user = await requireServerUser();
   const summary = await getDashboardSummary();
   const sp = await searchParams;
-  const canEdit = user.role === "ADMIN";
+  const canEdit = user.role === "ADMIN" || user.role === "OPERATOR";
 
   const metrics = [
     { label: "Total Drivers", value: summary.counts.total, accent: "#0B4A6F" },

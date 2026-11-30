@@ -19,7 +19,14 @@ import {
   type DriverStatus,
   type UserRole,
   type VerificationResult,
+  USER_ROLES,
 } from "@navateja/validation";
+
+function normalizeUserRole(raw: unknown): UserRole {
+  return typeof raw === "string" && (USER_ROLES as readonly string[]).includes(raw)
+    ? (raw as UserRole)
+    : "VIEWER";
+}
 import {
   decryptField,
   encryptField,
@@ -300,7 +307,7 @@ export async function fsResolveSessionFromToken(
       id: userSnap.id,
       email: String(u.email),
       fullName: String(u.fullName),
-      role: "ADMIN" as UserRole,
+      role: normalizeUserRole(u.role),
       isActive: Boolean(u.isActive),
       lastLoginAt: u.lastLoginAt ? toIso(u.lastLoginAt) : null,
     },
@@ -348,7 +355,7 @@ export async function fsRotateAndroidRefreshToken(params: {
       id: userSnap.id,
       email: String(u.email),
       fullName: String(u.fullName),
-      role: "ADMIN" as UserRole,
+      role: normalizeUserRole(u.role),
       isActive: Boolean(u.isActive),
       lastLoginAt: u.lastLoginAt ? toIso(u.lastLoginAt) : null,
     },

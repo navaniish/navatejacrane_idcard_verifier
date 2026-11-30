@@ -32,7 +32,7 @@ export function DriverDetailClient({
   userRole,
 }: DriverDetailClientProps) {
   const router = useRouter();
-  const canEdit = userRole === "ADMIN";
+  const canEdit = userRole === "ADMIN" || userRole === "OPERATOR";
   const [driver, setDriver] = useState<DriverDetail>(initialDriver);
 
   const [fullName, setFullName] = useState(initialDriver.fullName);

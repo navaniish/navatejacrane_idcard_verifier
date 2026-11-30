@@ -36,7 +36,7 @@ export async function PATCH(
   if (!ctx) {
     return jsonError(401, "UNAUTHORIZED", "Authentication required.", requestId);
   }
-  if (!hasRole(ctx.user, ["ADMIN"])) {
+  if (!hasRole(ctx.user, ["ADMIN", "OPERATOR"])) {
     return jsonError(403, "FORBIDDEN", "Insufficient role permissions to edit driver records.", requestId);
   }
 

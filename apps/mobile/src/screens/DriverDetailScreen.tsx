@@ -30,7 +30,7 @@ export function DriverDetailScreen({
   user: AuthUser;
   onBack: () => void;
 }) {
-  const canEdit = user.role === "ADMIN";
+  const canEdit = user.role === "ADMIN" || user.role === "OPERATOR";
   const [driver, setDriver] = useState<DriverDetail | null>(null);
   const [fullName, setFullName] = useState("");
   const [mobileNumber, setMobileNumber] = useState("");

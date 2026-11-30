@@ -54,7 +54,7 @@ export async function POST(
   if (!ctx) {
     return jsonError(401, "UNAUTHORIZED", "Authentication required.", requestId);
   }
-  if (!hasRole(ctx.user, ["ADMIN"])) {
+  if (!hasRole(ctx.user, ["ADMIN", "OPERATOR"])) {
     return jsonError(403, "FORBIDDEN", "Insufficient role permissions to upload driver photos.", requestId);
   }
 

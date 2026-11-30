@@ -1,6 +1,6 @@
 import { type NextRequest } from "next/server";
 import type { LoginResponse } from "@navateja/api-contract";
-import { loginSchema, type UserRole } from "@navateja/validation";
+import { loginSchema, USER_ROLES, type UserRole } from "@navateja/validation";
 import { recordAuditLog } from "@/lib/audit";
 import {
   createUserSession,
@@ -100,7 +100,9 @@ export async function POST(request: NextRequest) {
             id: doc.id,
             email: String(d.email),
             fullName: String(d.fullName),
-            role: "ADMIN" as UserRole,
+            role: (USER_ROLES as readonly string[]).includes(String(d.role))
+              ? (String(d.role) as UserRole)
+              : "VIEWER",
             isActive: Boolean(d.isActive),
           };
           valid = matchedUser.isActive;

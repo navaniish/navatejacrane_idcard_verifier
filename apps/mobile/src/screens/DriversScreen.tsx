@@ -30,7 +30,7 @@ export function DriversScreen({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const canCreate = user.role === "ADMIN";
+  const canCreate = user.role === "ADMIN" || user.role === "OPERATOR";
 
   const load = useCallback(async () => {
     setLoading(true);

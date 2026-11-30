@@ -40,6 +40,9 @@ export async function PATCH(
   if (id === ctx.user.id && parsed.data.isActive === false) {
     return jsonError(400, "SELF_LOCKOUT", "You cannot deactivate your own active ADMIN account.", requestId);
   }
+  if (id === ctx.user.id && parsed.data.role && parsed.data.role !== "ADMIN") {
+    return jsonError(400, "SELF_LOCKOUT", "You cannot downgrade your own ADMIN role.", requestId);
+  }
 
   if (getEnv().dataBackend === "firestore") {
     const { auth, firestore } = getFirebaseAdminServices();
