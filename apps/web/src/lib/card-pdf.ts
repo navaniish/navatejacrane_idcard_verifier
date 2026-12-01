@@ -95,16 +95,57 @@ export async function generateQrDataUrlAndBuffer(verificationUrl: string): Promi
   dataUrl: string;
   pngBuffer: Buffer;
 }> {
-  const pngBuffer = await QRCode.toBuffer(verificationUrl, {
+  const qrSize = 480;
+  const baseQrBuffer = await QRCode.toBuffer(verificationUrl, {
     type: "png",
-    errorCorrectionLevel: "M",
+    errorCorrectionLevel: "H",
     margin: 1,
-    width: 480,
+    width: qrSize,
     color: {
-      dark: "#1F2937",
+      dark: "#0B1E36",
       light: "#FFFFFF",
     },
   });
+
+  let pngBuffer = baseQrBuffer;
+  try {
+    const logoPath = resolveBrandAssetPath("navateja-mark-cutout@3x.png");
+    const badgeSize = 112;
+    const logoMaxSize = 86;
+    const resizedLogo = await sharp(logoPath)
+      .resize(logoMaxSize, logoMaxSize, { fit: "contain", background: { r: 255, g: 255, b: 255, alpha: 0 } })
+      .png()
+      .toBuffer();
+
+    const badgeSvg = Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${badgeSize}" height="${badgeSize}">
+        <rect x="2" y="2" width="${badgeSize - 4}" height="${badgeSize - 4}" rx="18" fill="#FFFFFF" stroke="#FFD200" stroke-width="4"/>
+      </svg>`
+    );
+
+    const badgeWithLogo = await sharp(badgeSvg)
+      .composite([
+        {
+          input: resizedLogo,
+          gravity: "center",
+        },
+      ])
+      .png()
+      .toBuffer();
+
+    pngBuffer = await sharp(baseQrBuffer)
+      .composite([
+        {
+          input: badgeWithLogo,
+          gravity: "center",
+        },
+      ])
+      .png()
+      .toBuffer();
+  } catch {
+    // Fallback to plain high-ECC QR if brand asset is unavailable
+  }
+
   return {
     pngBuffer,
     dataUrl: `data:image/png;base64,${pngBuffer.toString("base64")}`,

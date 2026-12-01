@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import QRCode from "qrcode";
+import { generateBrandedQrDataUrl } from "@/lib/branded-qr";
 import type { CardElement, CardSide } from "@/lib/designer/types";
 
 interface SvgCardCanvasProps {
@@ -50,10 +50,9 @@ export function SvgCardCanvas({
     const qrElements = elements.filter((el) => el.type === "graphic" && el.graphicKind === "qr-code");
     for (const el of qrElements) {
       const val = el.qrValue || "https://navatejacranes.com/v/demo";
-      QRCode.toDataURL(val, {
+      generateBrandedQrDataUrl(val, {
         width: 320,
-        margin: 1,
-        color: { dark: el.fill || "#0F172A", light: "#FFFFFF" },
+        darkColor: el.fill || "#0F172A",
       })
         .then((url) => {
           if (active) {

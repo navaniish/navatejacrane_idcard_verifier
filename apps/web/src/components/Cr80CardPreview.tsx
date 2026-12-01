@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import QRCode from "qrcode";
+import { generateBrandedQrDataUrl } from "@/lib/branded-qr";
 import {
   CARD_TERMS_AND_CONDITIONS,
   DEFAULT_COMPANY_NAME,
@@ -20,10 +20,9 @@ export function Cr80CardPreview({ driver, settings }: Cr80CardPreviewProps) {
   useEffect(() => {
     let active = true;
     if (driver.verificationUrl) {
-      QRCode.toDataURL(driver.verificationUrl, {
+      generateBrandedQrDataUrl(driver.verificationUrl, {
         width: 320,
-        margin: 1,
-        color: { dark: "#0B1E36", light: "#FFFFFF" },
+        darkColor: "#0B1E36",
       })
         .then((url) => {
           if (active) setQrSrc(url);
