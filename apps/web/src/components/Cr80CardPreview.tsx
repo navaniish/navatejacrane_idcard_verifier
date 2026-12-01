@@ -22,7 +22,7 @@ export function Cr80CardPreview({ driver, settings }: Cr80CardPreviewProps) {
     if (driver.verificationUrl) {
       generateBrandedQrDataUrl(driver.verificationUrl, {
         width: 320,
-        darkColor: "#0B1E36",
+        darkColor: "#000000",
       })
         .then((url) => {
           if (active) setQrSrc(url);

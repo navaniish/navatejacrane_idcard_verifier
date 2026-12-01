@@ -21,7 +21,7 @@ export async function generateBrandedQrDataUrl(
   options?: { width?: number; darkColor?: string }
 ): Promise<string> {
   const size = options?.width ?? 320;
-  const darkColor = options?.darkColor ?? "#0B1E36";
+  const darkColor = options?.darkColor ?? "#000000";
 
   const baseDataUrl = await QRCode.toDataURL(value, {
     width: size,
@@ -58,7 +58,7 @@ export async function generateBrandedQrDataUrl(
   const radius = Math.round(badgeSize * 0.16);
 
   ctx.fillStyle = "#FFFFFF";
-  ctx.strokeStyle = "#FFD200";
+  ctx.strokeStyle = "#000000";
   ctx.lineWidth = Math.max(2, Math.round(size * 0.01));
   ctx.beginPath();
   ctx.roundRect(x, y, badgeSize, badgeSize, radius);

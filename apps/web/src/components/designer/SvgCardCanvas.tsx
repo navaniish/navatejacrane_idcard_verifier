@@ -52,7 +52,7 @@ export function SvgCardCanvas({
       const val = el.qrValue || "https://navatejacranes.com/v/demo";
       generateBrandedQrDataUrl(val, {
         width: 320,
-        darkColor: el.fill || "#0F172A",
+        darkColor: el.fill || "#000000",
       })
         .then((url) => {
           if (active) {

@@ -102,7 +102,7 @@ export async function generateQrDataUrlAndBuffer(verificationUrl: string): Promi
     margin: 1,
     width: qrSize,
     color: {
-      dark: "#0B1E36",
+      dark: "#000000",
       light: "#FFFFFF",
     },
   });
@@ -119,7 +119,7 @@ export async function generateQrDataUrlAndBuffer(verificationUrl: string): Promi
 
     const badgeSvg = Buffer.from(
       `<svg xmlns="http://www.w3.org/2000/svg" width="${badgeSize}" height="${badgeSize}">
-        <rect x="2" y="2" width="${badgeSize - 4}" height="${badgeSize - 4}" rx="18" fill="#FFFFFF" stroke="#FFD200" stroke-width="4"/>
+        <rect x="2" y="2" width="${badgeSize - 4}" height="${badgeSize - 4}" rx="18" fill="#FFFFFF" stroke="#000000" stroke-width="3"/>
       </svg>`
     );
 
