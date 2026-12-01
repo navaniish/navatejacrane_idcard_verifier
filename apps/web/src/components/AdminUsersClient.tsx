@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { USER_ROLES, type UserRole } from "@navateja/validation";
-import { UserPlus } from "lucide-react";
+import { Eye, EyeOff, UserPlus } from "lucide-react";
 
 export interface AdminUserRow {
   id: string;
@@ -32,6 +32,7 @@ export function AdminUsersClient({
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<UserRole>("OPERATOR");
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -147,10 +148,23 @@ export function AdminUsersClient({
             />
           </div>
           <div className="field">
-            <label htmlFor="admin-password">Temporary Password (10+ chars)</label>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <label htmlFor="admin-password">Temporary Password (10+ chars)</label>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ minHeight: "28px", padding: "0.1rem 0.55rem", fontSize: "0.78rem" }}
+                aria-pressed={showPassword}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                onClick={() => setShowPassword((prev) => !prev)}
+              >
+                {showPassword ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
+                <span>{showPassword ? "Hide" : "Show"}</span>
+              </button>
+            </div>
             <input
               id="admin-password"
-              type="password"
+              type={showPassword ? "text" : "password"}
               className="input"
               required
               minLength={10}
